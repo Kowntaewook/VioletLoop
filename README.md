@@ -37,7 +37,9 @@ cd VioletLoop
 npm start
 ```
 
-Open **http://127.0.0.1:4173**. Choose a scenario and press **Run exercise**. The default Baseline agents are deterministic and work without a model.
+When `npm start` prints the local URL, open `http://127.0.0.1:4173` in your browser. This address points to **your own computer**, not a hosted demo. It works only while the command is running; press `Ctrl+C` in the terminal to stop the server.
+
+Choose a scenario and press **Run exercise**. The default Baseline agents are deterministic and work without a model.
 
 ### Use a local model
 
