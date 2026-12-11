@@ -44,9 +44,14 @@ function make(tag, className, text) {
   return node;
 }
 
-function outcomeLabel(value) { return { red: 'Red lead', blue: 'Blue lead', draw: 'Balanced', incomplete: 'Incomplete' }[value] ?? 'Pending'; }
+function gapCount(run) {
+  if (!run) return 0;
+  if (Array.isArray(run.findings)) return run.findings.length;
+  const score = run.score;
+  return (score.missingData ?? 0) + (score.analyticGaps ?? 0) + (score.alertFalsePositives ?? 0) + (score.misses ?? 0) + (score.falsePositives ?? 0);
+}
 function turnStatus(turn) { return turn.judgment.status ?? (turn.judgment.detected ? 'detected' : 'missed'); }
-function statusLabel(value) { return { detected: 'Detected', missed: 'Missed', missing_data: 'No data' }[value] ?? 'Unknown'; }
+function statusLabel(value) { return { detected: 'Flagged', missed: 'Not flagged', missing_data: 'No data' }[value] ?? 'Unknown'; }
 
 function updateModelField() {
   $('model-field').hidden = $('red-mode').value !== 'ollama' && $('blue-mode').value !== 'ollama';
@@ -149,6 +154,7 @@ function clearRunView() {
   $('red-score').textContent = '—';
   $('blue-score').textContent = '—';
   $('outcome').textContent = 'Pending';
+  $('rule-editor').hidden = true;
   $('arena-empty').hidden = false;
   $('arena-grid').hidden = true;
   $('turn-nav').hidden = true;
@@ -164,7 +170,7 @@ function graphNode(type, title, subtitle, x, y, index = null) {
   const wrapper = make('div', `graph-node-wrap ${type}-wrap`);
   wrapper.style.left = `${x - 80}px`;
   wrapper.style.top = `${y - 21}px`;
-  const node = make(index === null ? 'span' : 'button', `graph-node ${type}-node${type === 'blue' && title === 'Missed' ? ' missed' : ''}${type === 'blue' && title === 'No telemetry' ? ' missing' : ''}`);
+  const node = make(index === null ? 'span' : 'button', `graph-node ${type}-node${type === 'blue' && title === 'Not flagged' ? ' missed' : ''}${type === 'blue' && title === 'No telemetry' ? ' missing' : ''}`);
   if (index !== null) {
     node.type = 'button';
     node.dataset.index = String(index);
@@ -175,7 +181,7 @@ function graphNode(type, title, subtitle, x, y, index = null) {
     });
     wrapper.addEventListener('click', (event) => { if (event.target !== node) node.click(); });
   }
-  const symbol = type === 'red' ? index === null ? 'R' : String(index + 1) : type === 'blue' ? title === 'Detected' ? '✓' : title === 'Missed' ? '×' : title === 'No telemetry' ? '?' : 'B' : type === 'review' ? 'V' : 'S';
+  const symbol = type === 'red' ? index === null ? 'R' : String(index + 1) : type === 'blue' ? title === 'Flagged' ? '✓' : title === 'Not flagged' ? '×' : title === 'No telemetry' ? '?' : 'B' : type === 'review' ? 'V' : 'S';
   node.textContent = symbol;
   const caption = make('span', 'graph-node-caption');
   caption.append(make('span', 'graph-node-type', type === 'red' ? `RED${index === null ? '' : ` / ${String(index + 1).padStart(2, '0')}`}` : type === 'blue' ? `BLUE${index === null ? '' : ` / ${String(index + 1).padStart(2, '0')}`}` : type === 'review' ? 'REVIEW' : 'BRIEF'), make('span', 'graph-node-title', title));
@@ -238,9 +244,9 @@ function renderGraph(run) {
   canvas.append(svg, graphNode('scenario', run.scenarioName, '', 90, 145));
   run.turns.forEach((turn, index) => {
     canvas.append(graphNode('red', turn.red.label, '', xs[index], 64, index));
-    canvas.append(graphNode('blue', turnStatus(turn) === 'missing_data' ? 'No telemetry' : turn.judgment.detected ? 'Detected' : 'Missed', '', xs[index], 190, index));
+    canvas.append(graphNode('blue', turnStatus(turn) === 'missing_data' ? 'No telemetry' : turn.judgment.detected ? 'Flagged' : 'Not flagged', '', xs[index], 190, index));
   });
-  canvas.append(graphNode('review', outcomeLabel(run.score.outcome), '', 990, 145));
+  canvas.append(graphNode('review', `${gapCount(run)} open gaps`, '', 990, 145));
 }
 
 function updateGraphControls() {
@@ -265,7 +271,7 @@ function renderTurn(index) {
   $('blue-step').textContent = `TURN ${turn.step}`;
   $('graph-detail-index').textContent = `TURN ${turn.step}`;
   $('graph-detail-title').textContent = turn.red.label;
-  $('graph-detail-result').textContent = turnStatus(turn) === 'missing_data' ? 'Telemetry missing' : turn.judgment.detected ? 'Detected by Blue' : 'Missed by Blue';
+  $('graph-detail-result').textContent = turnStatus(turn) === 'missing_data' ? 'Telemetry missing' : !turn.detection ? 'Rule not measured' : turn.detection.matchedIds.includes(turn.truth.redEventId) ? 'Rule alerted' : 'Rule missed';
   $('graph-detail-source').textContent = turn.observation?.source ?? turn.events[0]?.source ?? 'Synthetic fixture';
   $('graph-detail-observed').textContent = `${turn.observation?.observedEvents ?? turn.events.length} / ${turn.observation?.expectedEvents ?? turn.events.length} events`;
   $('graph-detail-flagged').textContent = turn.blue.flaggedIds.length ? turn.blue.flaggedIds.join(', ') : 'None';
@@ -273,6 +279,7 @@ function renderTurn(index) {
   $('red-action').textContent = turn.red.label;
   $('red-reason').textContent = turn.red.reason;
   $('blue-action').textContent = turnStatus(turn) === 'missing_data' ? 'No telemetry available' : turn.blue.flaggedIds.length ? `${turn.blue.flaggedIds.length} event${turn.blue.flaggedIds.length === 1 ? '' : 's'} flagged` : 'No events flagged';
+  $('detection-record').textContent = turnStatus(turn) === 'missing_data' ? 'Rule not evaluated' : !turn.detection ? 'Rule not measured in this older run' : `Rule matched ${turn.detection.matchedIds.length} event${turn.detection.matchedIds.length === 1 ? '' : 's'}`;
   $('blue-reason').textContent = turnStatus(turn) === 'missing_data' ? 'The synthetic audit source produced no events.' : turn.blue.reason;
   for (const detail of document.querySelectorAll('.decision-log')) detail.open = false;
   $('telemetry-source').textContent = turn.observation?.source ?? turn.events[0]?.source ?? '';
@@ -281,6 +288,7 @@ function renderTurn(index) {
   if (!turn.events.length) list.append(make('div', 'telemetry-empty', 'No events observed for this turn'));
   for (const event of turn.events) {
     const flagged = turn.blue.flaggedIds.includes(event.id);
+    const alerted = turn.detection?.matchedIds.includes(event.id) ?? false;
     const isRed = event.id === turn.truth.redEventId;
     const card = make('div', `event-card${flagged ? ' flagged' : ''}`);
     const meta = make('div', 'event-meta');
@@ -293,6 +301,7 @@ function renderTurn(index) {
     const classification = make('div', 'event-class');
     classification.append(make('span', isRed ? 'red-origin' : 'normal-origin', isRed ? 'RED' : 'NORMAL'));
     if (flagged) classification.append(make('span', 'flagged-label', 'FLAGGED'));
+    if (alerted) classification.append(make('span', 'alerted-label', 'RULE ALERT'));
     card.append(meta, main, classification);
     list.append(card);
   }
@@ -311,11 +320,12 @@ function renderFindingDetail(finding, run) {
   head.append(make('strong', '', 'Evidence'), open);
   const grid = make('div', 'finding-detail-grid');
   const fields = [
-    ['Status', finding.type === 'miss' ? 'Missed' : finding.type === 'missing_data' ? 'No data' : 'False positive'],
+    ['Gap', finding.title],
     ['Source', finding.source ?? 'Synthetic fixture'],
     ['Observed', `${turn.observation?.observedEvents ?? turn.events.length} / ${turn.observation?.expectedEvents ?? turn.events.length} events`],
     ['Event ID', finding.eventId ?? 'No event observed'],
-    ['Cues', finding.cues.length ? finding.cues.join(' · ') : 'Unavailable']
+    ['Cues', finding.cues.length ? finding.cues.join(' · ') : 'Unavailable'],
+    ['Next action', finding.nextAction ?? 'Review the recorded evidence.']
   ];
   for (const [label, value] of fields) {
     const item = make('div', 'finding-detail-item');
@@ -341,7 +351,10 @@ function renderFindings(run) {
       make('span', 'finding-step', String(finding.step).padStart(2, '0')),
       make('strong', 'finding-title', finding.title),
       make('span', 'finding-cues', finding.cues.length ? finding.cues.join(' · ') : finding.source),
-      make('span', `finding-type${finding.type === 'false_positive' ? ' false' : ''}${finding.type === 'missing_data' ? ' missing' : ''}`, finding.type === 'miss' ? 'MISS' : finding.type === 'missing_data' ? 'NO DATA' : 'FALSE POSITIVE')
+      make('span', `finding-type${finding.type.includes('false_positive') ? ' false' : ''}${finding.type === 'missing_data' ? ' missing' : ''}`, {
+        missing_data: 'NO DATA', analytic_gap: 'RULE GAP', alert_false_positive: 'RULE NOISE',
+        miss: 'REVIEW GAP', false_positive: 'REVIEW NOISE'
+      }[finding.type] ?? 'GAP')
     );
     row.addEventListener('click', () => {
       for (const other of list.children) other.classList.remove('active');
@@ -370,12 +383,13 @@ async function renderComparison(run) {
     const sameInputs = JSON.stringify(previous.redPlan) === JSON.stringify(run.redPlan) &&
       JSON.stringify(previous.turns.map((turn) => turn.events)) === JSON.stringify(run.turns.map((turn) => turn.events));
     container.append(make('span', `compare-fixed${sameInputs ? '' : ' changed'}`, sameInputs ? 'FIXED RED PLAN + TELEMETRY' : 'INPUTS DIFFER'));
+    if (run.detectionRule) container.append(make('p', 'rule-used', `Rule added: ${run.detectionRule.cue}`));
     const stats = make('div', 'compare-stats');
     for (const [title, oldValue, newValue] of [
-      ['Testable', previous.score.testable ?? 4, run.score.testable ?? 4],
-      ['Detected', previous.score.hits, run.score.hits],
-      ['False positives', previous.score.falsePositives, run.score.falsePositives],
-      ['Blue score', previous.score.blueScore, run.score.blueScore]
+      ['Visible', previous.score.testable ?? 4, run.score.testable ?? 4],
+      ['Rule alerts', previous.score.alerts ?? null, run.score.alerts ?? null],
+      ['Rule noise', previous.score.alertFalsePositives ?? null, run.score.alertFalsePositives ?? null],
+      ['Blue flagged', previous.score.hits, run.score.hits]
     ]) {
       const item = make('div');
       const before = oldValue ?? '—';
@@ -392,8 +406,8 @@ async function renderComparison(run) {
     run.turns.forEach((turn, index) => {
       const row = make('div', 'compare-row');
       row.append(make('span', '', String(turn.step).padStart(2, '0')),
-        make('span', '', statusLabel(turnStatus(previous.turns[index]))),
-        make('span', '', statusLabel(turnStatus(turn))));
+        make('span', '', turnStatus(previous.turns[index]) === 'missing_data' ? 'No data' : !previous.turns[index].detection ? 'Not measured' : previous.turns[index].detection.matchedIds.includes(previous.turns[index].truth.redEventId) ? 'Rule alerted' : 'Rule missed'),
+        make('span', '', turnStatus(turn) === 'missing_data' ? 'No data' : !turn.detection ? 'Not measured' : turn.detection.matchedIds.includes(turn.truth.redEventId) ? 'Rule alerted' : 'Rule missed'));
       matrix.append(row);
     });
     container.append(matrix);
@@ -417,8 +431,8 @@ function renderHistory() {
     button.append(
       make('span', 'history-title', `${run.scenarioName}${run.retestOf ? ' · Retest' : ''}`),
       make('span', 'history-date', new Date(run.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })),
-      make('span', 'history-detection', `${run.score.hits}/${run.score.testable ?? 4} detected`),
-      make('span', 'history-result', outcomeLabel(run.score.outcome))
+      make('span', 'history-detection', run.score.alerts == null ? 'Rule not measured' : `${run.score.alerts}/${run.score.testable ?? 4} alerted`),
+      make('span', 'history-result', `${gapCount(run)} gaps`)
     );
     button.addEventListener('click', async () => {
       try { const { run: fullRun } = await api(`/api/runs/${run.id}`); renderRun(fullRun); setView('execution'); }
@@ -487,9 +501,16 @@ function renderRun(run) {
   const configuredModel = run.agentModels?.blue ?? run.agentModels?.red ?? run.model;
   if (configuredModel) $('model').value = configuredModel;
   updateModelField();
-  $('red-score').textContent = run.score.redScore ?? '—';
-  $('blue-score').textContent = run.score.blueScore ?? '—';
-  $('outcome').textContent = outcomeLabel(run.score.outcome);
+  $('red-score').textContent = `${run.score.testable}/${run.score.planned}`;
+  $('blue-score').textContent = run.score.alerts == null ? '—' : `${run.score.alerts}/${run.score.testable}`;
+  $('outcome').textContent = String(gapCount(run));
+  $('rule-editor').hidden = false;
+  const ruleCue = $('rule-cue');
+  const cues = [...new Set(run.turns.flatMap((turn) => turn.events.flatMap((event) => event.cues)))].filter((cue) => cue !== 'routine task').sort();
+  ruleCue.replaceChildren(make('option', '', 'Choose a cue'));
+  ruleCue.firstChild.value = '';
+  for (const cue of cues) { const option = make('option', '', cue); option.value = cue; ruleCue.append(option); }
+  ruleCue.value = run.detectionRule?.cue ?? '';
   $('arena-empty').hidden = true;
   $('arena-grid').hidden = false;
   $('turn-nav').hidden = false;
@@ -508,7 +529,7 @@ function renderRun(run) {
   renderTurn(0);
   renderFindings(run);
   void renderComparison(run);
-  setNotice(`Run complete · ${run.score.hits}/${run.score.testable ?? 4} detected${run.score.missingData ? ` · ${run.score.missingData} missing turn${run.score.missingData === 1 ? '' : 's'}` : ''} · ${run.score.falsePositives} false positives`, 'success');
+  setNotice(`Review complete · ${run.score.testable}/${run.score.planned} visible · ${run.score.alerts ?? '—'} rule alerts · ${gapCount(run)} open gaps`, 'success');
 }
 
 async function refreshRuns() {
@@ -542,10 +563,12 @@ async function createRun(event) {
 async function retest() {
   const current = state.currentRun;
   if (!current || state.busy) return;
+  const cue = $('rule-cue').value;
+  if (!cue) { setNotice('Choose an observed cue before replaying the rule.', 'error'); setView('findings'); return; }
   setBusy(true);
   setNotice('Running retest…');
   try {
-    const { run } = await api(`/api/runs/${current.id}/retest`, { method: 'POST', body: JSON.stringify({ blueMode: $('blue-mode').value, model: $('model').value.trim() }) });
+    const { run } = await api(`/api/runs/${current.id}/retest`, { method: 'POST', body: JSON.stringify({ blueMode: $('blue-mode').value, model: $('model').value.trim(), detectionRule: { kind: 'cue', cue } }) });
     await refreshRuns();
     renderRun(run);
     setView('execution');
@@ -585,7 +608,8 @@ async function init() {
     setView('execution');
     $('setup-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  $('retest-button').addEventListener('click', retest);
+  $('retest-button').addEventListener('click', () => setView('findings'));
+  $('rule-retest-button').addEventListener('click', retest);
   $('download-button').addEventListener('click', download);
   $('red-mode').addEventListener('change', updateModelField);
   $('blue-mode').addEventListener('change', updateModelField);

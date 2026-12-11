@@ -42,35 +42,48 @@ function makeEvents(scenario, action, step, seed) {
   };
 }
 
-function scoreEpisode(scenario, turns) {
+function evaluateDetection(events, rule) {
+  const matchedIds = events.filter((event) => {
+    const baselineMatch = !event.cues.includes('routine task') && event.cues.filter((cue) => cue !== 'routine task').length >= 2;
+    return baselineMatch || (rule && event.cues.includes(rule.cue));
+  }).map((event) => event.id);
+  return { rule: rule ?? { kind: 'baseline', label: 'Two non-routine cues' }, matchedIds };
+}
+
+function scoreEpisode(turns) {
   const testable = turns.filter((turn) => turn.judgment.status !== 'missing_data').length;
   const missingData = turns.length - testable;
   const hits = turns.filter((turn) => turn.judgment.detected).length;
   const misses = testable - hits;
   const falsePositives = turns.filter((turn) => turn.judgment.falsePositive).length;
-  const missedImpact = turns.reduce((total, turn) => total + (turn.judgment.status === 'missed' ? turn.truth.impact : 0), 0);
   const precision = hits + falsePositives ? hits / (hits + falsePositives) : 0;
   const recall = testable ? hits / testable : null;
-  const blueScore = testable ? Math.max(0, Math.round(100 * (0.6 * recall + 0.4 * precision) - 5 * falsePositives)) : null;
-  const redScore = testable ? Math.min(100, Math.round(100 * missedImpact / scenario.threshold)) : null;
-  const outcome = missingData ? 'incomplete' : missedImpact >= scenario.threshold ? 'red' : hits >= 3 && falsePositives <= 1 ? 'blue' : 'draw';
-  return { planned: turns.length, testable, missingData, hits, misses, falsePositives, missedImpact, precision, recall, blueScore, redScore, outcome };
+  const outcome = missingData ? 'incomplete' : 'reviewed';
+  const alerts = turns.filter((turn) => turn.detection?.matchedIds.includes(turn.truth.redEventId)).length;
+  const alertFalsePositives = turns.filter((turn) => turn.detection?.matchedIds.includes(turn.truth.normalEventId)).length;
+  return { planned: turns.length, testable, missingData, hits, misses, falsePositives,
+    alerts, alertFalsePositives, analyticGaps: testable - alerts,
+    precision, recall, outcome };
 }
 
 function buildFindings(turns) {
   return turns.flatMap((turn) => {
     const findings = [];
     if (turn.judgment.status === 'missing_data') {
-      findings.push({ type: 'missing_data', step: turn.step, eventId: null, title: 'Telemetry unavailable', source: turn.observation.source, cues: [] });
+      findings.push({ type: 'missing_data', step: turn.step, eventId: null, title: 'Telemetry unavailable', source: turn.observation.source, cues: [], nextAction: 'Restore the data source, then repeat the same test.' });
       return findings;
     }
-    if (!turn.judgment.detected) findings.push({ type: 'miss', step: turn.step, eventId: turn.truth.redEventId, title: 'Activity missed', source: turn.observation.source, cues: turn.events.find((event) => event.id === turn.truth.redEventId).cues });
-    if (turn.judgment.falsePositive) findings.push({ type: 'false_positive', step: turn.step, eventId: turn.truth.normalEventId, title: 'Normal activity flagged', source: turn.observation.source, cues: turn.events.find((event) => event.id === turn.truth.normalEventId).cues });
+    const redEvent = turn.events.find((event) => event.id === turn.truth.redEventId);
+    const normalEvent = turn.events.find((event) => event.id === turn.truth.normalEventId);
+    if (!turn.detection.matchedIds.includes(turn.truth.redEventId)) findings.push({ type: 'analytic_gap', step: turn.step, eventId: turn.truth.redEventId, title: 'Detection rule missed activity', source: turn.observation.source, cues: redEvent.cues, nextAction: 'Tune a rule using a visible cue and replay the same events.' });
+    if (turn.detection.matchedIds.includes(turn.truth.normalEventId)) findings.push({ type: 'alert_false_positive', step: turn.step, eventId: turn.truth.normalEventId, title: 'Detection rule matched normal activity', source: turn.observation.source, cues: normalEvent.cues, nextAction: 'Refine the rule against normal activity before adoption.' });
+    if (!turn.judgment.detected) findings.push({ type: 'miss', step: turn.step, eventId: turn.truth.redEventId, title: 'Blue review missed activity', source: turn.observation.source, cues: redEvent.cues, nextAction: 'Review the analyst decision against the observed event.' });
+    if (turn.judgment.falsePositive) findings.push({ type: 'false_positive', step: turn.step, eventId: turn.truth.normalEventId, title: 'Blue review flagged normal activity', source: turn.observation.source, cues: normalEvent.cues, nextAction: 'Check the decision against routine context.' });
     return findings;
   });
 }
 
-export async function runEpisode({ scenarioId, objective, environment, seed, redMode = 'baseline', blueMode = 'baseline', model = '', retestOf = null, previousRun = null } = {}) {
+export async function runEpisode({ scenarioId, objective, environment, seed, redMode = 'baseline', blueMode = 'baseline', model = '', retestOf = null, previousRun = null, detectionRule = null } = {}) {
   const resolvedId = scenarioId ?? (objective || environment ? 'custom' : undefined);
   const scenario = previousRun?.exercise ?? (resolvedId === 'custom'
     ? createBriefExercise({ objective, environment }) : getScenario(resolvedId));
@@ -78,6 +91,13 @@ export async function runEpisode({ scenarioId, objective, environment, seed, red
   if (!Number.isInteger(seed) || seed < 0 || seed > 999999) throw new Error('Seed must be an integer from 0 to 999999.');
   if (!['baseline', 'ollama'].includes(redMode) || !['baseline', 'ollama'].includes(blueMode)) throw new Error('Invalid agent mode.');
   if (previousRun && (previousRun.scenarioId !== resolvedId || previousRun.seed !== seed)) throw new Error('Retest conditions differ from the previous run.');
+  if (detectionRule !== null) {
+    const validCue = typeof detectionRule === 'object' && !Array.isArray(detectionRule) &&
+      Object.keys(detectionRule).length === 2 && detectionRule.kind === 'cue' &&
+      typeof detectionRule.cue === 'string' && detectionRule.cue.length <= 80 &&
+      previousRun?.turns.some((turn) => turn.events.some((event) => event.cues.includes(detectionRule.cue)));
+    if (!validCue) throw new Error('Detection rule must use a cue from the recorded telemetry.');
+  }
 
   const red = previousRun ? null : (redMode === 'ollama' ? createOllamaAgent(model) : createBaselineAgent());
   const blue = blueMode === 'ollama' ? createOllamaAgent(model) : createBaselineAgent();
@@ -88,10 +108,9 @@ export async function runEpisode({ scenarioId, objective, environment, seed, red
     red: redMode === 'ollama' ? (previousRun ? replayedRedModel : model) : null,
     blue: blueMode === 'ollama' ? model : null
   };
-  const learnedCues = previousRun ? [...new Set(previousRun.findings.filter((finding) => finding.type === 'miss').flatMap((finding) => finding.cues))] : [];
+  const learnedCues = [];
   const previousPlan = previousRun?.redPlan ?? [];
   const chosen = new Set();
-  const priorDecisions = [];
   const turns = [];
   const redPlan = [];
 
@@ -102,7 +121,7 @@ export async function runEpisode({ scenarioId, objective, environment, seed, red
       redDecision = { ...previousPlan[step - 1], meta: previousRun.turns?.[step - 1]?.red?.meta ?? { mode: 'replay' } };
       if (!redDecision || !available.some((action) => action.id === redDecision.actionId)) throw new Error('Invalid Red plan for retest.');
     } else {
-      redDecision = await red.chooseRed({ scenario, available, step, priorDecisions: [...priorDecisions] });
+      redDecision = await red.chooseRed({ scenario, available, step });
       if (!available.some((action) => action.id === redDecision.actionId)) throw new Error('Red selected an action outside the allowed set.');
     }
     const action = available.find((item) => item.id === redDecision.actionId);
@@ -133,28 +152,30 @@ export async function runEpisode({ scenarioId, objective, environment, seed, red
       throw new Error('Blue selected an event outside the visible set.');
     }
     const flaggedIds = [...new Set(blueDecision.flaggedIds)];
+    const detection = observation.status === 'missing_data'
+      ? { rule: detectionRule ?? { kind: 'baseline', label: 'Two non-routine cues' }, matchedIds: [], status: 'not_testable' }
+      : { ...evaluateDetection(events, detectionRule), status: 'evaluated' };
     const detected = flaggedIds.includes(truth.redEventId);
     const judgment = {
       status: observation.status === 'missing_data' ? 'missing_data' : detected ? 'detected' : 'missed',
       detected, falsePositive: flaggedIds.includes(truth.normalEventId)
     };
-    priorDecisions.push({ step, status: judgment.status, detected });
     turns.push({ step,
       red: { actionId: action.id, label: action.label, reason: redDecision.reason, meta: redDecision.meta },
-      events, observation,
+      events, observation, detection,
       blue: { flaggedIds, reason: blueDecision.reason, meta: blueDecision.meta },
       judgment, truth
     });
   }
 
-  const score = scoreEpisode(scenario, turns);
+  const score = scoreEpisode(turns);
   const findings = buildFindings(turns);
   return {
-    schemaVersion: 3, id: randomUUID(), createdAt: new Date().toISOString(), scenarioId: resolvedId, scenarioName: scenario.name,
+    schemaVersion: 4, id: randomUUID(), createdAt: new Date().toISOString(), scenarioId: resolvedId, scenarioName: scenario.name,
     exercise: structuredClone(scenario),
     seed, redMode, blueMode, model: agentModels.red && agentModels.blue && agentModels.red !== agentModels.blue
       ? null : agentModels.blue ?? agentModels.red,
     agentModels,
-    retestOf, learnedCues, redPlan, turns, score, findings
+    retestOf, detectionRule, learnedCues, redPlan, turns, score, findings
   };
 }

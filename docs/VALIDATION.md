@@ -1,5 +1,7 @@
 # Local validation — 2026-12-11
 
+The Ollama measurements below are a historical check of the earlier Blue event-review prototype. They do not measure the separate analytic rule added later on the same date.
+
 VioletLoop was checked on a local ARM Mac with Ollama 0.40.21 and the installed `qwen-uncensored-long:latest` model. All activity used fictional scenario fixtures and the loopback Ollama API.
 
 ## End-to-end run and retest
@@ -25,4 +27,10 @@ The model made 38 Blue calls with no malformed-response retries and about 217 se
 
 ## Interface and code checks
 
-`npm test` passed 12 tests, including fixed-input retest, missing-data scoring, and model provenance checks. The desktop, 390px mobile, and 320px narrow Execution and Graph screens were inspected. Browser checks confirmed graph-node selection updates the evidence inspector, Findings uses content height, and New exercise resets the run view.
+The earlier build passed 12 tests, including fixed-input retest, missing-data scoring, and model provenance checks. The desktop, 390px mobile, and 320px narrow Execution and Graph screens were inspected. Browser checks confirmed graph-node selection updates the evidence inspector, Findings uses content height, and New exercise resets the run view.
+
+## Detection-rule revision
+
+After separating analytic rule matches from Blue event review, `npm test` passes 16 tests. A fixed-input test shows that adding the observed `off hours` cue increases rule alerts from 3/4 to 4/4 without changing Blue decisions or introducing a normal-event match in the Identity fixture at seed `2408`. Adding `new device` instead leaves activity alerts at 3/4 and matches one normal event. The tests also reject a cue absent from recorded telemetry.
+
+A fresh-store browser run checked the English desktop Execution, Graph, and Findings views, then replayed a SaaS brief with the `off hours` cue. The before/after comparison showed the same Red plan and telemetry, rule alerts increasing from 3/4 to 4/4, rule noise staying at zero, and Blue's event review staying at 3/4. No page error was observed. The preview server was stopped after the check.

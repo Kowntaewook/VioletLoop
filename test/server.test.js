@@ -21,8 +21,13 @@ test('local API saves a round and serves its retest', async () => {
     assert.equal(retested.status, 201);
     const { run: replay } = await retested.json();
     assert.equal(replay.retestOf, run.id);
+    const cue = run.turns.flatMap((turn) => turn.events.flatMap((event) => event.cues)).find((value) => value !== 'routine task');
+    const tuned = await fetch(`${base}/api/runs/${run.id}/retest`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ detectionRule: { kind: 'cue', cue } }) });
+    assert.equal(tuned.status, 201);
+    assert.deepEqual((await tuned.json()).run.detectionRule, { kind: 'cue', cue });
     const list = await (await fetch(`${base}/api/runs`)).json();
-    assert.equal(list.runs.length, 2);
+    assert.equal(list.runs.length, 3);
     assert.deepEqual(replay.turns.map((turn) => turn.events), run.turns.map((turn) => turn.events));
     const custom = await fetch(`${base}/api/runs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
       scenarioId: 'custom', objective: 'Review unusual access to protected records',

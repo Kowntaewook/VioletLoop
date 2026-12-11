@@ -1,9 +1,24 @@
-# VioletLoop product truth
+# VioletLoop product direction
 
-VioletLoop is a local, synthetic Red/Blue exercise workspace. The user writes an objective and describes a fictional environment. The app selects a bounded exercise action pool from its local library and saves that definition with the run. A Red agent chooses abstract actions from the pool. A Blue agent sees only generated events and selects investigation targets. An independent judge compares the selections against hidden truth. A retest fixes the exercise definition, Red plan, exact events, and observation state while giving Blue review cues from prior misses.
+VioletLoop should help a Red and Blue team improve detection together. The desired loop is **plan → emulate → observe → investigate → identify the gap → change a detection → replay the same behavior → record evidence**. Red and Blue are separate roles for observation and measurement, then share evidence in a Purple review. A winner is not the output.
 
-The default Red and Blue modes are deterministic baseline demos. Optional Ollama modes use a locally running model with constrained and validated decisions. Four example briefs populate the form; briefs outside the supported Identity, Endpoint, Cloud, and SaaS library receive an explicit error. Five fixed fixtures remain available through the API for repeatable evaluation, including a deliberate synthetic telemetry gap. The app does not connect to a host, SIEM, or external target and does not execute a real security operation.
+The user enters a goal and a fictional environment. The exercise coordinator must turn that brief into explicit, reviewable test objectives: agreed behavior, scope, expected telemetry source, expected detection, and a criterion for a useful retest. A brief alone is not an emulation plan. The current keyword matcher only chooses from a small local library; it does not understand an arbitrary environment or generate a threat-informed plan. The UI and README must say so.
 
-The main user task is to define a local exercise, configure Red and Blue independently, inspect turn by turn evidence, find misses and false positives, and compare a retest. Results are exercise measurements, not claims about production detection coverage. Missing data in a fixture is excluded from the testable denominator; untested means no run occurred.
+## Current implementation
 
-The interface is a working security product: clear navigation, readable evidence, a visible node map of Red decisions and Blue judgments, and purple as the primary brand color. References supplied by the user include ARTEX, Obsidian Labs, REQON, and NukeRat.
+The app runs a four-step synthetic fixture. Red selects an abstract action; the arena generates one activity event and one normal event. Blue independently reviews visible events. A separate baseline analytic matches events with two non-routine cues. The review records telemetry visibility, analytic matches, Blue's event selections, and known synthetic ground truth. The findings distinguish absent telemetry, an analytic miss, an analytic false positive, a Blue review miss, and a Blue review false positive. A user can add one observed cue to the analytic and replay the exact Red plan and telemetry. The comparison shows both improvement and new noise.
+
+This is an **offline prototype of one detection-validation slice**, not a full purple-team operation. It has no real telemetry ingestion, SIEM alert, analyst case, response action, ATT&CK-grounded emulation plan, or detection rule deployment. The run must never claim production coverage, detection latency, or response effectiveness. The optional Ollama Red and Blue decisions are constrained to local IDs. Baseline modes are deterministic demos.
+
+## Next product milestones
+
+1. Plan an exercise from a user goal and environment: chosen behavior, scope, expected event source and fields, expected analytic, and evidence checklist. Show the proposed plan for review before execution. Keep unsupported environments explicit.
+2. Execute and review one behavior at a time. Record what Red intended, what the synthetic source emitted, what the analytic matched, what Blue investigated, and what remains unmeasured. Preserve the separation between observed telemetry and hidden truth until the joint review.
+3. Make detection changes first-class artifacts with rule logic, source requirements, benign controls, version history, and regression replay. A cue rule is a temporary teaching example, not a production detection.
+4. Produce a gap register with source, evidence, owner, proposed fix, and retest status. Classify visibility, analytic, alerting, triage, and response gaps separately. Only claim a stage was tested when the app has evidence for it.
+
+## Research basis
+
+- [Purple Team Exercise Framework v4](https://github.com/scythe-io/purple-team-exercise-framework/blob/master/PTEFv4.md): collaborative threat-informed planning, one behavior at a time, shared Blue results, detection engineering, and repeated validation.
+- [DNB ART Purple Team Guide](https://www.dnb.nl/media/xqvduvqx/dnb-art-purple-team-guide-march-2026.pdf): learning goals, transparent Red/Blue collaboration, remediation, and replay.
+- [Purple Team Exercise skill supplied by the user](https://github.com/jassics/awesome-claude-security/blob/main/plugins/blue-team/skills/purple-team-exercise/SKILL.md): evidence matrix spanning telemetry, detection, analyst action, response, gaps, fixes, and retest.

@@ -1,29 +1,32 @@
-# Research notes — synthetic purple-team validation
+# Purple-team workflow research
 
-Reviewed 2026-12-11. These sources informed VioletLoop's local simulation and evidence model. They are references, not executable instructions for this app.
+Reviewed 2026-12-11. VioletLoop's first implementation treated Red and Blue as competitors in a four-turn event classification game. That missed the collaborative purpose of purple teaming. This note records the corrected method and what the prototype can actually measure.
 
-## Findings applied
+## Method
 
-| Source | Relevant finding | VioletLoop decision |
+| Stage | What a purple team records | VioletLoop today |
 | --- | --- | --- |
-| [Masriyan, Purple Team skill](https://github.com/Masriyan/Claude-Code-CyberSecurity-Skill/blob/main/skills/22-purple-team/SKILL.md) | Record the detection objective, evidence source, observed result, and retest; exclude missing telemetry from testable coverage. | Each turn records its synthetic source and observation status. The `Telemetry gap` fixture has one unavailable turn; coverage uses the testable denominator. |
-| [Jassics, Purple Team Exercise](https://github.com/jassics/awesome-claude-security/blob/main/plugins/blue-team/skills/purple-team-exercise/SKILL.md) | A useful review distinguishes telemetry, detection, and retest state rather than a single pass/fail. | Findings distinguish missed, false-positive, and missing-data cases. Retest shows before/after turn status. |
-| [Hummbl, Blue Team skill](https://github.com/hummbl-io/agent-skills/blob/main/skills/blueteam/SKILL.md) | Defensive claims need observable evidence and source; an asserted control is not a verified control. | The judge uses hidden synthetic truth, while Blue receives only visible events. The UI names the evidence source and does not claim production coverage. |
-| [Briiirussell, SIEM Detection skill](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/siem-detection/SKILL.md) | Verify log-source availability before interpreting detection behavior; tune false positives using benign events. | Scenario fixtures include ordinary lookalike events. Missing source data has its own state. |
-| [Ollama structured outputs](https://github.com/ollama/ollama/blob/main/docs/capabilities/structured-outputs.mdx) and [API reference](https://github.com/ollama/ollama/blob/main/docs/api.md) | The local chat API accepts a JSON schema in `format`. | Red action IDs and Blue event IDs are constrained in the request and checked again in application code. One malformed response can be retried; invalid output never silently becomes a baseline decision. |
-| [OWASP LLM prompt-injection guidance](https://genai.owasp.org/llm2026/llm012026-prompt-injection/) | Model input and output should be treated as untrusted; structured output needs trusted-code validation. | The model receives only synthetic scenario data or Blue-visible telemetry and has no tools. IDs, shape, and reason length are checked after generation. |
-| [MITRE ATT&CK Detection Strategies](https://attack.mitre.org/detectionstrategies/) and [CTID Summiting the Pyramid](https://github.com/center-for-threat-informed-defense/summiting-the-pyramid/blob/main/docs/overview/index.rst) | A behavior label alone does not prove a working detection; telemetry readiness, analytic design, and validation are separate. | VioletLoop does not present its synthetic scores as ATT&CK or production coverage. A future technique map must link a detection strategy, required telemetry, and observed validation evidence. |
+| Plan | Threat-informed objective, scope, agreed behavior, expected telemetry, detection and response goals, and exercise constraints. | A user brief is mapped by keywords to a small fictional behavior library. No threat-informed plan or explicit expected detection is generated. |
+| Emulate | Red demonstrates one agreed behavior and records what was done. | Red chooses an abstract action ID; the arena creates synthetic events. No host or network operation occurs. |
+| Observe | Blue confirms the expected source and fields actually arrived. | Each step records its synthetic source, expected event count, and observed count. Missing data is a separate state. |
+| Detect and investigate | Check analytic match, alert delivery, analyst investigation, and response as separate stages. | A deterministic cue rule and a separate Blue event review are recorded. Alert delivery, cases, and response are not implemented or measured. |
+| Improve | Classify the gap and change logging, a detection rule, an investigation process, or a response playbook. | Findings classify telemetry, analytic, and Blue review gaps. A single observed cue can be added to the synthetic rule. |
+| Retest | Repeat the same behavior and compare evidence, including benign controls and regression risk. | The Red plan and events are replayed exactly. Rule alerts and normal-event matches are compared. |
 
-## Measurement rules
+The central principle is collaborative improvement. The [Purple Team Exercise Framework v4](https://github.com/scythe-io/purple-team-exercise-framework/blob/master/PTEFv4.md) describes threat-informed planning, tabletop expectations, one behavior at a time, shared Blue results, detection changes, repetition, and lessons learned. The [DNB ART Purple Team Guide](https://www.dnb.nl/media/xqvduvqx/dnb-art-purple-team-guide-march-2026.pdf) explicitly prioritizes collaboration and learning goals, followed by remediation and replay. The [user-supplied Purple Team Exercise skill](https://github.com/jassics/awesome-claude-security/blob/main/plugins/blue-team/skills/purple-team-exercise/SKILL.md) recommends an evidence matrix covering telemetry, detection, response, gaps, fixes, and retest. The [user-supplied Masriyan skill](https://github.com/Masriyan/Claude-Code-CyberSecurity-Skill/blob/main/skills/22-purple-team/SKILL.md) likewise separates detection objectives, evidence, and untested steps when telemetry is absent.
 
-- `detected`: Blue flagged the synthetic Red event while its telemetry was available.
-- `missed`: the Red event was observable, but Blue did not flag it.
-- `missing_data`: the fixture's source emitted no events. The turn remains planned but is excluded from the tested denominator and creates a source-gap finding.
-- `untested`: no run was performed. It is not counted as detected or missed.
-- A retest reuses the prior Red plan, event list, ground truth, and observation state. Only Blue's decision can change.
-- New fixtures use opaque seeded event IDs and independently vary event order, time order, and subject. None of these fields identifies the hidden Red event by construction.
-- Detection latency is omitted because this app does not produce real alerts or alert timestamps. An action's synthetic time label is not alert latency.
+## Measurement rules in the prototype
 
-## Limits and next research gate
+- `testable`: the synthetic source emitted events. Missing telemetry is not counted as a rule miss or a Blue review miss.
+- `alerts`: the synthetic rule matched the activity event. This is a local rule match, not a delivered SIEM alert.
+- `alertFalsePositives`: the rule also matched a normal event.
+- `hits` and `misses`: Blue's independent event review selected or did not select an observable activity event. These are review decisions, not alerting or response measurements.
+- `findings`: source gaps, analytic misses, analytic noise, review misses, and review noise are separate records.
+- Retest reuses the prior Red plan, exact events, ground truth, and observation state. An explicit cue change can alter rule matches; previous misses are not fed to Blue as automatic hints.
+- A run with absent telemetry is marked incomplete. No run is untested. Neither state is presented as a defensive success.
 
-All events are fictional fixtures. The Ollama path was tested with mocked protocol responses and later with a local model; the [validation record](VALIDATION.md) gives the model, controlled inputs, and observed results. Real telemetry support would require an explicit source contract, authorization, event provenance, missing-data semantics, and separate measures for detection and analyst response before any coverage claim.
+## Limits
+
+All events and controls are fictional. The current cue rule is a teaching fixture, not a production detection. The app has no telemetry ingestion, detection-rule deployment, alert-delivery timestamp, analyst case, or response action. It therefore cannot substantiate production coverage, detection latency, or response effectiveness. The next meaningful product step is a reviewable exercise plan with expected data and detection criteria before execution, followed by a versioned detection artifact and owned gap register.
+
+The local Ollama path uses structured responses and server-side ID validation. [Ollama structured outputs](https://github.com/ollama/ollama/blob/main/docs/capabilities/structured-outputs.mdx) supports the constrained JSON response; the app still validates each decision in code. See [historical local validation](VALIDATION.md) for an earlier Blue-review comparison. Its results do not validate the new analytic rule.

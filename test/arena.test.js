@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runEpisode } from '../src/arena.js';
 
-test('a round records four decisions and scores against hidden truth', async () => {
+test('a run keeps telemetry, rule alerts, Blue review, and hidden truth distinct', async () => {
   const run = await runEpisode({ scenarioId: 'identity', seed: 2408 });
   assert.equal(run.turns.length, 4);
   assert.equal(run.score.hits + run.score.misses, 4);
@@ -10,8 +10,13 @@ test('a round records four decisions and scores against hidden truth', async () 
     assert.equal(turn.events.length, 2);
     assert.ok(turn.events.some((event) => event.id === turn.truth.redEventId));
     assert.ok(turn.blue.flaggedIds.every((id) => turn.events.some((event) => event.id === id)));
+    assert.ok(turn.detection.matchedIds.every((id) => turn.events.some((event) => event.id === id)));
     assert.equal(turn.judgment.detected, turn.blue.flaggedIds.includes(turn.truth.redEventId));
   }
+  assert.equal(run.score.outcome, 'reviewed');
+  assert.equal(run.score.alerts + run.score.analyticGaps, run.score.testable);
+  assert.equal('redScore' in run.score, false);
+  assert.equal('blueScore' in run.score, false);
 });
 
 test('a user brief changes the exercise action pool and is frozen for retest', async () => {
@@ -69,19 +74,41 @@ test('custom Red AI receives the brief while Blue AI receives only visible event
     assert.equal(requests.filter((prompt) => prompt.allowed).length, 4);
     assert.equal(requests.filter((prompt) => prompt.events).length, 4);
     assert.ok(requests.filter((prompt) => prompt.allowed).every((prompt) => prompt.environment === run.exercise.environment));
+    assert.ok(requests.filter((prompt) => prompt.allowed).every((prompt) => !('priorDecisions' in prompt)));
     assert.ok(requests.filter((prompt) => prompt.events).every((prompt) => !('objective' in prompt) && !('environment' in prompt) && !('truth' in prompt)));
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test('retest keeps Red plan and telemetry fixed while reviewing missed cues', async () => {
+test('a replay changes rule evidence only after an explicit cue change', async () => {
   const original = await runEpisode({ scenarioId: 'endpoint', seed: 8302 });
   const retest = await runEpisode({ scenarioId: 'endpoint', seed: 8302, previousRun: original, retestOf: original.id });
   assert.deepEqual(retest.redPlan, original.redPlan);
   assert.deepEqual(retest.turns.map((turn) => turn.events), original.turns.map((turn) => turn.events));
   assert.equal(retest.retestOf, original.id);
-  assert.ok(retest.score.hits >= original.score.hits);
+  assert.deepEqual(retest.turns.map((turn) => turn.detection.matchedIds), original.turns.map((turn) => turn.detection.matchedIds));
+  assert.deepEqual(retest.turns.map((turn) => turn.blue.flaggedIds), original.turns.map((turn) => turn.blue.flaggedIds));
+  assert.deepEqual(retest.learnedCues, []);
+});
+
+test('rule replay can close an analytic gap or create normal-activity noise', async () => {
+  const original = await runEpisode({ scenarioId: 'identity', seed: 2408 });
+  const improved = await runEpisode({ scenarioId: 'identity', seed: 2408, previousRun: original,
+    detectionRule: { kind: 'cue', cue: 'off hours' } });
+  assert.equal(original.score.alerts, 3);
+  assert.equal(improved.score.alerts, 4);
+  assert.equal(improved.score.alertFalsePositives, 0);
+  assert.deepEqual(improved.turns.map((turn) => turn.events), original.turns.map((turn) => turn.events));
+  assert.deepEqual(improved.turns.map((turn) => turn.blue.flaggedIds), original.turns.map((turn) => turn.blue.flaggedIds));
+
+  const noisy = await runEpisode({ scenarioId: 'identity', seed: 2408, previousRun: original,
+    detectionRule: { kind: 'cue', cue: 'new device' } });
+  assert.equal(noisy.score.alerts, original.score.alerts);
+  assert.equal(noisy.score.alertFalsePositives, 1);
+  assert.ok(noisy.findings.some((finding) => finding.type === 'alert_false_positive'));
+  await assert.rejects(runEpisode({ scenarioId: 'identity', seed: 2408, previousRun: original,
+    detectionRule: { kind: 'cue', cue: 'unobserved cue' } }), /recorded telemetry/);
 });
 
 test('retest preserves each agent model and does not initialize replayed Red', async () => {

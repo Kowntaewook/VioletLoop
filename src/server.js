@@ -69,7 +69,7 @@ export function createAppServer({ store = new RunStore(join(root, 'data', 'runs'
           scenarioId: previousRun.scenarioId, seed: previousRun.seed, redMode: previousRun.redMode,
           blueMode: body.blueMode ?? previousRun.blueMode,
           model: body.model ?? previousRun.agentModels?.blue ?? previousRun.agentModels?.red ?? previousRun.model ?? '',
-          retestOf: previousRun.id, previousRun
+          retestOf: previousRun.id, previousRun, detectionRule: body.detectionRule ?? null
         });
         await store.save(run);
         return respond(response, 201, { run });

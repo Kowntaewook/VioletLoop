@@ -2,7 +2,7 @@
   <img src="public/mark.svg" width="64" alt="VioletLoop mark">
   <h1>VioletLoop</h1>
   <p><strong>Red and Blue. One evidence trail.</strong></p>
-  <p>A local workbench for synthetic purple-team exercises.</p>
+  <p>A local prototype for collaborative detection validation.</p>
   <p>
     <a href="#screenshots">Screenshots</a> ·
     <a href="#quick-start">Quick start</a> ·
@@ -11,21 +11,23 @@
   </p>
 </div>
 
-Write an objective and describe a fictional environment. VioletLoop builds a bounded synthetic exercise from that brief, then separates a Red agent, a Blue agent, and an independent judge. Red selects abstract actions; Blue sees only generated events. The judge records detections, misses, and false positives. A retest holds the exercise definition, Red plan, and exact evidence fixed so a change in Blue's decision is visible.
+Write an objective and describe a fictional environment. VioletLoop chooses abstract behaviors from a small local library. Red selects behaviors, a synthetic source emits events, a baseline rule evaluates them, and Blue reviews only the visible events. The joint review separates missing telemetry, rule gaps, rule noise, and Blue review gaps. You can add one observed cue to the rule and replay the exact same behavior and events to see whether it closes a gap or creates noise.
 
 **Local and synthetic by design.** VioletLoop does not connect to hosts, networks, or a SIEM, and it does not execute security actions against a target.
 
 ## Screenshots
 
-These screens were captured from a brief-driven Baseline demo run with synthetic data.
+These screens were captured from a brief-driven Baseline demo run with synthetic data. The retest uses the same recorded events and an explicit rule change.
 
 ### Run and inspect events
 
-[![VioletLoop Execution view showing a Red action, Blue investigation, event stream, scores, and graph](docs/images/execution.png)](docs/images/execution.png)
+[![VioletLoop Execution view showing a Red action, synthetic events, rule alerts, Blue review, and graph](docs/images/execution.png)](docs/images/execution.png)
 
-| Explore the decision chain | Review a missed event |
+| Explore the decision chain | Inspect and retest a gap |
 | --- | --- |
-| [![Exploration graph with connected Red and Blue turns and a selected-turn evidence inspector](docs/images/graph.png)](docs/images/graph.png) | [![Findings view showing a missed event and its synthetic evidence](docs/images/findings.png)](docs/images/findings.png) |
+| [![Exploration graph with connected Red and Blue turns](docs/images/graph.png)](docs/images/graph.png) | [![Findings view showing an analytic gap and its synthetic evidence](docs/images/findings.png)](docs/images/findings.png) |
+
+[![Detection retest showing the same events before and after an explicit rule change](docs/images/retest.png)](docs/images/retest.png)
 
 ## Quick start
 
@@ -49,19 +51,19 @@ Start [Ollama](https://ollama.com/) with a model installed, select **Ollama AI**
 
 ## Exercise loop
 
-1. **Write the brief.** Enter the goal and fictional environment. VioletLoop selects a bounded set of abstract actions from its local library using the brief. The brief and selected actions are saved with the run.
-2. **Red acts.** Over four turns, Red selects from that set. The arena emits a synthetic Red event and a normal event from fictional fixtures.
-3. **Blue investigates.** Blue receives only visible events and flags event IDs. The judge compares those IDs with hidden truth.
-4. **Review and retest.** Inspect each turn in the event stream or graph, open findings, and retest with the same Red plan, events, truth, and observation state. Blue receives review cues from earlier misses.
+1. **Write the brief.** Enter the goal and fictional environment. VioletLoop selects a bounded set of abstract behaviors from its local library using the brief. The brief and selected behaviors are saved with the run.
+2. **Emulate and observe.** Red chooses from that set. For each behavior, the arena emits a synthetic activity event and a normal event. The baseline rule evaluates only the emitted data.
+3. **Review.** Blue independently sees visible events and flags events for investigation. The app keeps the rule's alert decision separate from Blue's review decision, then compares both with synthetic ground truth.
+4. **Improve and replay.** In Findings, choose a cue that appears in the recorded telemetry. VioletLoop adds it to the baseline rule and replays the same Red plan and events. Compare rule alerts and false positives before and after. Blue receives no automatic hints from prior misses.
 
 | Result | Meaning |
 | --- | --- |
-| **Detected** | Blue flagged the observable Red event. |
-| **Missed** | The Red event was observable but not flagged. |
-| **False positive** | Blue flagged the normal event. |
-| **No data** | A benchmark fixture's source emitted no events; this turn is excluded from the testable denominator and the outcome is **Incomplete**. |
+| **Rule alert / rule gap** | The baseline or edited rule matched / missed an observable synthetic activity event. |
+| **Rule noise** | The rule matched normal activity. |
+| **Review gap / review noise** | Blue missed an observable activity event / flagged normal activity. |
+| **No data** | A benchmark fixture's source emitted no events; the rule and Blue review are not evaluated for that turn. |
 
-The Blue score combines recall on testable turns (60%) and precision (40%), then subtracts five points per false positive. Red impact reflects missed observable activity relative to a synthetic threshold. These are **exercise scores**, not production detection coverage.
+VioletLoop shows visible telemetry, rule alerts, and open gaps instead of a Red/Blue winner. These are **synthetic exercise measurements**, not production detection coverage. It has no SIEM alert delivery, analyst case, or response workflow, so it cannot measure alerting, triage, or response effectiveness.
 
 Runs are saved as JSON in the local `data/runs/` directory and can be exported from the interface. The directory is ignored by Git.
 
@@ -80,10 +82,10 @@ The evaluation holds Red actions, events, observation state, and hidden truth fi
 src/scenarios.js      Fictional exercise fixtures
 src/brief.js          Brief-to-exercise selection
 src/agents.js         Baseline and local Ollama agents
-src/arena.js          Turn loop, hidden truth, scoring, retest
+src/arena.js          Synthetic evidence, rule evaluation, review, retest
 src/server.js         Local HTTP API and static app
 public/               English-only dark workbench
 scripts/evaluate.mjs  Fixed-input Blue comparison
 ```
 
-The [research notes](docs/RESEARCH.md) explain the evidence and measurement choices behind the exercise. The action library bounds what Red can choose; free-text briefs do not create commands or live targets. No real alert feed or analyst response workflow is connected, so VioletLoop does not report detection latency or response effectiveness.
+The [product direction](PRODUCT.md) and [research notes](docs/RESEARCH.md) explain the method and its limits. The action library bounds what Red can choose; free-text briefs do not create commands or live targets. The current keyword matching and single-cue rule are teaching fixtures. A real purple-team workflow also needs a reviewed emulation plan, expected telemetry, detection engineering artifacts, owned gap remediation, and repeatable validation.
