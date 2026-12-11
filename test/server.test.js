@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createAppServer } from '../src/server.js';
+import { RunStore } from '../src/store.js';
+
+test('local API saves a round and serves its retest', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'violetloop-'));
+  const server = createAppServer({ store: new RunStore(directory) });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const scenarios = await (await fetch(`${base}/api/scenarios`)).json();
+    assert.equal(scenarios.scenarios.length, 5);
+    const created = await fetch(`${base}/api/runs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scenarioId: 'cloud', seed: 12 }) });
+    assert.equal(created.status, 201);
+    const { run } = await created.json();
+    const retested = await fetch(`${base}/api/runs/${run.id}/retest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(retested.status, 201);
+    const { run: replay } = await retested.json();
+    assert.equal(replay.retestOf, run.id);
+    const list = await (await fetch(`${base}/api/runs`)).json();
+    assert.equal(list.runs.length, 2);
+    assert.deepEqual(replay.turns.map((turn) => turn.events), run.turns.map((turn) => turn.events));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  }
+});

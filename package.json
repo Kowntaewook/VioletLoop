@@ -1,0 +1,15 @@
+{
+  "name": "violetloop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A local Red–Blue simulation and evidence review workbench",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "evaluate": "node scripts/evaluate.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
