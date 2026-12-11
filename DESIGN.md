@@ -2,9 +2,9 @@
 
 ## Direction
 
-A compact, dark exercise workbench. ARTEX informs the navigation rail, top tabs, panel structure, and exploration graph. Purple identifies the brand, primary action, and selected state. VioletLoop uses its own markup, styles, and interwoven V mark. The graph connects synthetic Red actions to Blue decisions and lets a user open the corresponding turn.
+A compact, dark exercise workbench. ARTEX informs the navigation rail, sticky task header, real content tabs, and dense evidence rows. Purple identifies the brand, primary action, and selected state. VioletLoop uses its own markup, styles, and interwoven V mark. The graph connects synthetic Red actions to Blue decisions with circular nodes and lets a user open the corresponding turn.
 
-The screen starts with the exercise controls and results. It has no marketing hero or explanatory copy beneath form controls and headings.
+Execution starts with exercise controls and results, then the event stream and a graph dock. Graph, Findings, and Runs are separate views. There is no marketing hero or explanatory copy beneath form controls and headings.
 
 ## Tokens
 
@@ -20,7 +20,7 @@ The screen starts with the exercise controls and results. It has no marketing he
 | Red evidence | `#f47c9b` |
 | Blue evidence | `#8db6fb` |
 
-Panels have a 7px radius; inputs and buttons have a 4px radius. Red and Blue identify evidence roles. Purple is reserved for actions and selection.
+Panels have a 3px radius with thin dividers. Inputs and buttons have small radii. Red and Blue identify evidence roles. Purple is reserved for actions and selection. The graph uses linked circular nodes and outside labels instead of repeated cards.
 
 ## Responsive behavior
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#101115">
   <meta name="description" content="VioletLoop is a local workspace for synthetic Red and Blue exercises.">
   <title>VioletLoop — Exercise arena</title>
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
@@ -17,10 +17,10 @@
       <a class="brand" href="#workspace" aria-label="VioletLoop home"><img src="/mark.svg" alt="" width="27" height="27"><span>VioletLoop</span></a>
       <div class="nav-group">WORKSPACE</div>
       <nav class="nav-list" aria-label="Workspace">
-        <a class="nav-link active" href="#arena-heading"><span class="nav-icon nav-icon-arena" aria-hidden="true"></span>Arena</a>
-        <a class="nav-link" href="#graph-heading"><span class="nav-icon nav-icon-graph" aria-hidden="true"></span>Graph</a>
-        <a class="nav-link" href="#findings-heading"><span class="nav-icon nav-icon-findings" aria-hidden="true"></span>Findings</a>
-        <a class="nav-link" href="#history-heading"><span class="nav-icon nav-icon-history" aria-hidden="true"></span>Runs</a>
+        <a class="nav-link active" href="#execution" data-view-link="execution"><span class="nav-icon nav-icon-arena" aria-hidden="true"></span>Execution</a>
+        <a class="nav-link" href="#graph" data-view-link="graph"><span class="nav-icon nav-icon-graph" aria-hidden="true"></span>Graph</a>
+        <a class="nav-link" href="#findings" data-view-link="findings"><span class="nav-icon nav-icon-findings" aria-hidden="true"></span>Findings</a>
+        <a class="nav-link" href="#runs" data-view-link="runs"><span class="nav-icon nav-icon-history" aria-hidden="true"></span>Runs</a>
       </nav>
       <div class="sidebar-section"><div class="nav-group">SCENARIOS</div><div id="scenario-shortcuts" class="sidebar-list"></div></div>
       <div class="sidebar-section"><div class="nav-group">RECENT RUNS</div><div id="sidebar-runs" class="sidebar-list"></div></div>
@@ -28,14 +28,14 @@
     </aside>
 
     <div class="content-shell">
-      <header class="topbar"><div class="topbar-left"><span class="topbar-menu" aria-hidden="true"></span><span class="topbar-back" aria-hidden="true">‹</span><strong>Exercise arena</strong></div><div class="topbar-right"><span class="environment-pill"><i></i> LOCAL SIMULATION</span><span class="topbar-version">v0.1</span></div></header>
-      <div class="page-tabs" aria-label="Sections"><a class="selected" href="#arena-heading">Execution</a><a href="#graph-heading">Exploration graph</a><a href="#findings-heading">Findings</a><a href="#history-heading">Runs</a></div>
+      <header class="topbar"><div class="topbar-left"><span class="breadcrumb">Workspace</span><span class="breadcrumb-divider">/</span><strong>Exercises</strong></div><div class="topbar-right"><span class="environment-pill"><i></i> LOCAL SIMULATION</span><span class="topbar-version">v0.1</span></div></header>
+      <div class="page-tabs" aria-label="Sections"><a class="selected" href="#execution" data-view-link="execution">Execution</a><a href="#graph" data-view-link="graph">Graph</a><a href="#findings" data-view-link="findings">Findings</a><a href="#runs" data-view-link="runs">Runs</a></div>
 
       <main id="workspace" class="workspace">
-        <div class="page-heading"><h1>Exercise arena</h1><span class="page-status"><i></i><span id="page-status-text">Ready</span></span></div>
+        <div class="page-heading"><div class="page-title"><span class="page-overline">EXERCISE / <span id="run-identifier">NEW RUN</span></span><div class="page-title-line"><h1 id="page-title">Exercise arena</h1><span class="page-status"><i></i><span id="page-status-text">Ready</span></span></div></div><div class="section-actions"><button class="quiet-button" id="download-button" type="button" hidden>Export JSON <span aria-hidden="true">↓</span></button><button class="outline-button" id="retest-button" type="button" hidden>Retest <span aria-hidden="true">↗</span></button></div></div>
 
         <section class="control-panel" aria-labelledby="setup-heading">
-          <div class="panel-heading"><h2 id="setup-heading">New exercise</h2><span class="panel-heading-tag">SYNTHETIC</span></div>
+          <div class="panel-heading"><h2 id="setup-heading">Run configuration</h2><span class="panel-heading-tag">SYNTHETIC</span></div>
           <form id="run-form" class="setup-grid">
             <div class="field-group"><label for="scenario">Scenario</label><select id="scenario" name="scenarioId" required></select></div>
             <div class="field-group"><label for="red-mode">Red agent</label><select id="red-mode" name="redMode"><option value="baseline">Baseline</option><option value="ollama">Ollama AI</option></select></div>
@@ -55,7 +55,7 @@
         </section>
 
         <section class="surface-panel arena-panel" aria-labelledby="arena-heading">
-          <div class="panel-heading"><div><h2 id="arena-heading">Execution</h2></div><div class="section-actions"><button class="quiet-button" id="download-button" type="button" hidden>Export JSON <span aria-hidden="true">↓</span></button><button class="outline-button" id="retest-button" type="button" hidden>Retest <span aria-hidden="true">↗</span></button></div></div>
+          <div class="panel-heading"><div><h2 id="arena-heading">Event stream</h2></div><span class="panel-count" id="event-count">NO EVENTS</span></div>
           <div class="turn-nav" id="turn-nav" role="group" aria-label="Select turn" hidden></div>
           <div class="arena-empty" id="arena-empty"><span class="empty-mark" aria-hidden="true">◎</span><h3>No exercise yet</h3><a href="#setup-heading">Create a run ↗</a></div>
           <div class="arena-grid" id="arena-grid" hidden>
@@ -65,11 +65,11 @@
           </div>
         </section>
 
-        <section class="surface-panel graph-panel" aria-labelledby="graph-heading"><div class="panel-heading"><h2 id="graph-heading">Exploration graph</h2><div class="graph-toolbar"><div class="graph-legend"><span><i class="legend-red"></i>Red</span><span><i class="legend-blue"></i>Blue</span><span><i class="legend-purple"></i>Review</span></div><div class="graph-controls" id="graph-controls"><button id="graph-prev" type="button" aria-label="Scroll graph left">←</button><button id="graph-next" type="button" aria-label="Scroll graph right">→</button></div></div></div><div class="graph-scroll"><div class="graph-canvas" id="graph-canvas" aria-label="Exercise graph"></div></div></section>
+        <section class="surface-panel graph-panel" aria-labelledby="graph-heading"><div class="panel-heading"><h2 id="graph-heading">Exploration graph</h2><div class="graph-toolbar"><div class="graph-legend"><span><i class="legend-red"></i>Red</span><span><i class="legend-blue"></i>Blue</span><span><i class="legend-purple"></i>Review</span></div><div class="graph-controls" id="graph-controls"><button id="graph-prev" type="button" aria-label="Scroll graph left">←</button><button id="graph-next" type="button" aria-label="Scroll graph right">→</button></div></div></div><div class="graph-scroll"><div class="graph-canvas" id="graph-canvas" aria-label="Exercise graph"></div></div><div class="graph-detail" id="graph-detail" hidden><span class="graph-detail-index" id="graph-detail-index">TURN 1</span><strong id="graph-detail-title">Selected action</strong><span id="graph-detail-result"></span></div></section>
 
-        <section class="surface-panel analysis-grid" id="analysis-grid" aria-labelledby="findings-heading" hidden><div class="panel-heading"><h2 id="findings-heading">Review</h2></div><div class="review-content"><div class="review-findings"><div class="review-table-head"><span>FINDINGS</span><span>STATUS</span></div><div id="findings-list"></div></div><div class="review-retest"><h3 id="compare-heading">Retest comparison</h3><div id="compare-content"></div></div></div></section>
+        <section class="surface-panel analysis-grid" id="analysis-grid" aria-labelledby="findings-heading"><div class="panel-heading"><h2 id="findings-heading">Findings</h2><span class="panel-count" id="finding-count">0 FINDINGS</span></div><div class="review-content"><div class="review-findings"><div class="review-table-head"><span>TURN</span><span>ACTIVITY</span><span>CUES</span><span>STATUS</span></div><div id="findings-list"></div></div><div class="review-retest"><h3 id="compare-heading">Retest comparison</h3><div id="compare-content"></div></div></div></section>
 
-        <section class="surface-panel history-panel" aria-labelledby="history-heading"><div class="panel-heading"><h2 id="history-heading">Recent runs</h2></div><div id="history-list" class="history-list"></div></section>
+        <section class="surface-panel history-panel" aria-labelledby="history-heading"><div class="panel-heading"><h2 id="history-heading">Recent runs</h2><span class="panel-count" id="run-count">0 RUNS</span></div><div class="history-table-head"><span>SCENARIO</span><span>CREATED</span><span>DETECTION</span><span>OUTCOME</span></div><div id="history-list" class="history-list"></div></section>
       </main>
     </div>
   </div>
