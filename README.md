@@ -15,13 +15,13 @@ VioletLoop plans and records collaborative AI purple-team exercises. Choose a di
 
 ## Screenshots
 
-| Exercise workspace | Evidence graph |
+| Exercise setup | Caldera agent controls |
 | --- | --- |
-| [![VioletLoop execution view](docs/images/execution.png)](docs/images/execution.png) | [![VioletLoop evidence graph](docs/images/graph.png)](docs/images/graph.png) |
+| [![VioletLoop exercise setup](docs/images/execution.png)](docs/images/execution.png) | [![VioletLoop Caldera controls](docs/images/caldera.png)](docs/images/caldera.png) |
 
-| Findings | Retest comparison |
+| SIEM/EDR field mapping | Evidence graph |
 | --- | --- |
-| [![VioletLoop findings](docs/images/findings.png)](docs/images/findings.png) | [![VioletLoop retest](docs/images/retest.png)](docs/images/retest.png) |
+| [![VioletLoop telemetry configuration](docs/images/telemetry.png)](docs/images/telemetry.png) | [![VioletLoop evidence graph before a run](docs/images/graph.png)](docs/images/graph.png) |
 
 ## Quick start
 
