@@ -15,13 +15,23 @@ VioletLoop plans and records collaborative AI purple-team exercises. Choose a di
 
 ## Screenshots
 
-| Exercise setup | Caldera agent controls |
-| --- | --- |
-| [![VioletLoop exercise setup](docs/images/execution.png)](docs/images/execution.png) | [![VioletLoop Caldera controls](docs/images/caldera.png)](docs/images/caldera.png) |
+The screenshots use a deterministic synthetic exercise and a simulated detection-rule retest. The `DEMO · SIMULATED` badge identifies the sample data; no activity was run against a live target or external SIEM/EDR.
 
-| SIEM/EDR field mapping | Evidence graph |
-| --- | --- |
-| [![VioletLoop telemetry configuration](docs/images/telemetry.png)](docs/images/telemetry.png) | [![VioletLoop evidence graph before a run](docs/images/graph.png)](docs/images/graph.png) |
+### Red, evidence, Blue, and Purple
+
+[![VioletLoop simulated exercise graph showing Red actions, tool receipts, evidence, Blue reviews, and Purple review](docs/images/graph.png)](docs/images/graph.png)
+
+### Exercise event review
+
+[![VioletLoop simulated event stream with Red and Blue review](docs/images/execution.png)](docs/images/execution.png)
+
+### Findings and evidence
+
+[![VioletLoop simulated findings and evidence record](docs/images/findings.png)](docs/images/findings.png)
+
+### Rule change and retest
+
+[![VioletLoop simulated rule retest comparison](docs/images/retest.png)](docs/images/retest.png)
 
 ## Quick start
 
