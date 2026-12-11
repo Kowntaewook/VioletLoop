@@ -19,7 +19,7 @@
       <nav class="nav-list" aria-label="Exercise actions">
         <button class="nav-link nav-action" id="new-exercise" type="button"><span class="nav-icon nav-icon-arena" aria-hidden="true"></span>New exercise</button>
       </nav>
-      <div class="sidebar-section"><div class="nav-group">SCENARIOS</div><div id="scenario-shortcuts" class="sidebar-list"></div></div>
+      <div class="sidebar-section"><div class="nav-group">EXAMPLE BRIEFS</div><div id="scenario-shortcuts" class="sidebar-list"></div></div>
       <div class="sidebar-section"><div class="nav-group">RECENT RUNS</div><div id="sidebar-runs" class="sidebar-list"></div></div>
       <div class="nav-bottom"><a href="https://github.com/Kowntaewook/VioletLoop" target="_blank" rel="noopener noreferrer">Repository <span aria-hidden="true">↗</span></a></div>
     </aside>
@@ -32,14 +32,19 @@
         <div class="page-heading"><div class="page-title"><span class="page-overline">EXERCISE / <span id="run-identifier">NEW RUN</span></span><div class="page-title-line"><h1 id="page-title">Exercise arena</h1><span class="page-status" id="page-status"><i></i><span id="page-status-text">Ready</span></span></div></div><div class="section-actions"><button class="quiet-button" id="download-button" type="button" hidden>Export JSON <span aria-hidden="true">↓</span></button><button class="outline-button" id="retest-button" type="button" hidden>Retest <span aria-hidden="true">↗</span></button></div></div>
 
         <section class="control-panel" aria-labelledby="setup-heading">
-          <div class="panel-heading"><h2 id="setup-heading">Run configuration</h2><span class="panel-heading-tag">SYNTHETIC</span></div>
-          <form id="run-form" class="setup-grid">
-            <div class="field-group"><label for="scenario">Scenario</label><select id="scenario" name="scenarioId" required></select></div>
-            <div class="field-group"><label for="red-mode">Red agent</label><select id="red-mode" name="redMode"><option value="baseline">Baseline</option><option value="ollama">Ollama AI</option></select></div>
-            <div class="field-group"><label for="blue-mode">Blue agent</label><select id="blue-mode" name="blueMode"><option value="baseline">Baseline</option><option value="ollama">Ollama AI</option></select></div>
-            <div class="field-group model-field" id="model-field" hidden><label for="model">Ollama model</label><input id="model" name="model" value="llama3.2" autocomplete="off" spellcheck="false"></div>
-            <div class="field-group seed-field"><label for="seed">Seed</label><input id="seed" name="seed" type="number" inputmode="numeric" min="0" max="999999" value="2408" required></div>
-            <button class="primary-button" id="run-button" type="submit"><span>Run exercise</span><span aria-hidden="true">↗</span></button>
+          <div class="panel-heading"><h2 id="setup-heading">Exercise brief</h2><span class="panel-heading-tag">LOCAL SIMULATION</span></div>
+          <form id="run-form" class="setup-grid brief-grid">
+            <div class="brief-fields">
+              <div class="field-group"><label for="objective">Objective</label><textarea id="objective" name="objective" minlength="12" maxlength="240" rows="2" required>Detect suspicious access to sensitive documents</textarea></div>
+              <div class="field-group"><label for="environment">Environment</label><textarea id="environment" name="environment" minlength="12" maxlength="400" rows="2" required>A fictional workspace with sign-ins, document sharing, and audit logs</textarea></div>
+            </div>
+            <div class="config-fields">
+              <div class="field-group"><label for="red-mode">Red agent</label><select id="red-mode" name="redMode"><option value="baseline">Baseline demo</option><option value="ollama">Ollama AI</option></select></div>
+              <div class="field-group"><label for="blue-mode">Blue agent</label><select id="blue-mode" name="blueMode"><option value="baseline">Baseline demo</option><option value="ollama">Ollama AI</option></select></div>
+              <div class="field-group model-field" id="model-field" hidden><label for="model">Ollama model</label><input id="model" name="model" value="llama3.2" autocomplete="off" spellcheck="false"></div>
+              <div class="field-group seed-field"><label for="seed">Seed</label><input id="seed" name="seed" type="number" inputmode="numeric" min="0" max="999999" value="2408" required></div>
+              <button class="primary-button" id="run-button" type="submit"><span>Start simulation</span><span aria-hidden="true">↗</span></button>
+            </div>
           </form>
         </section>
 
@@ -54,7 +59,7 @@
         <section class="surface-panel arena-panel" aria-labelledby="arena-heading">
           <div class="panel-heading"><div><h2 id="arena-heading">Event stream</h2></div><span class="panel-count" id="event-count">NO EVENTS</span></div>
           <div class="turn-nav" id="turn-nav" role="group" aria-label="Select turn" hidden></div>
-          <div class="arena-empty" id="arena-empty"><span class="empty-mark" aria-hidden="true">◎</span><h3>No exercise yet</h3><a href="#setup-heading">Create a run ↗</a></div>
+          <div class="arena-empty" id="arena-empty"><span class="empty-mark" aria-hidden="true">◎</span><h3>No exercise yet</h3><a href="#setup-heading">Set an objective ↗</a></div>
           <div class="arena-grid" id="arena-grid" hidden>
             <article class="role-card red-card" aria-labelledby="red-card-heading"><div class="role-head"><span class="role-tag role-tag-red">RED</span><span class="role-step" id="red-step"></span></div><h3 id="red-card-heading">Selected action</h3><p class="role-action" id="red-action"></p><details class="decision-log"><summary>Decision record</summary><p class="role-reason" id="red-reason"></p></details></article>
             <div class="telemetry" aria-labelledby="telemetry-heading"><div class="telemetry-head"><h3 id="telemetry-heading">Observed events</h3><span class="telemetry-source" id="telemetry-source"></span></div><div class="event-table-head" aria-hidden="true"><span>TIME / SUBJECT</span><span>ACTIVITY / CUES</span><span>CLASS</span></div><div id="event-list"></div></div>
@@ -66,7 +71,7 @@
 
         <section class="surface-panel analysis-grid" id="analysis-grid" aria-labelledby="findings-heading"><div class="panel-heading"><h2 id="findings-heading">Findings</h2><span class="panel-count" id="finding-count">0 FINDINGS</span></div><div class="review-content"><div class="review-findings"><div class="review-table-head"><span>TURN</span><span>ACTIVITY</span><span>CUES</span><span>STATUS</span></div><div id="findings-list"></div><div id="finding-detail" class="finding-detail" hidden></div></div><div class="review-retest"><h3 id="compare-heading">Retest comparison</h3><div id="compare-content"></div></div></div></section>
 
-        <section class="surface-panel history-panel" aria-labelledby="history-heading"><div class="panel-heading"><h2 id="history-heading">Recent runs</h2><span class="panel-count" id="run-count">0 RUNS</span></div><div class="history-table-head"><span>SCENARIO</span><span>CREATED</span><span>DETECTION</span><span>OUTCOME</span></div><div id="history-list" class="history-list"></div></section>
+        <section class="surface-panel history-panel" aria-labelledby="history-heading"><div class="panel-heading"><h2 id="history-heading">Recent runs</h2><span class="panel-count" id="run-count">0 RUNS</span></div><div class="history-table-head"><span>EXERCISE</span><span>CREATED</span><span>DETECTION</span><span>OUTCOME</span></div><div id="history-list" class="history-list"></div></section>
       </main>
     </div>
   </div>

@@ -24,6 +24,19 @@ test('local API saves a round and serves its retest', async () => {
     const list = await (await fetch(`${base}/api/runs`)).json();
     assert.equal(list.runs.length, 2);
     assert.deepEqual(replay.turns.map((turn) => turn.events), run.turns.map((turn) => turn.events));
+    const custom = await fetch(`${base}/api/runs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      scenarioId: 'custom', objective: 'Review unusual access to protected records',
+      environment: 'A fictional internal workspace with account and audit events', seed: 18
+    }) });
+    assert.equal(custom.status, 201);
+    const { run: customRun } = await custom.json();
+    assert.equal(customRun.exercise.objective, 'Review unusual access to protected records');
+    assert.equal(customRun.scenarioId, 'custom');
+    const customReplay = await fetch(`${base}/api/runs/${customRun.id}/retest`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+    });
+    assert.equal(customReplay.status, 201);
+    assert.deepEqual((await customReplay.json()).run.exercise, customRun.exercise);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await rm(directory, { recursive: true, force: true });

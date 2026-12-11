@@ -55,7 +55,8 @@ export function createAppServer({ store = new RunStore(join(root, 'data', 'runs'
       }
       if (request.method === 'POST' && pathname === '/api/runs') {
         const body = await readJson(request);
-        const run = await runEpisode({ scenarioId: body.scenarioId, seed: body.seed, redMode: body.redMode, blueMode: body.blueMode, model: body.model });
+        const run = await runEpisode({ scenarioId: body.scenarioId, objective: body.objective, environment: body.environment,
+          seed: body.seed, redMode: body.redMode, blueMode: body.blueMode, model: body.model });
         await store.save(run);
         return respond(response, 201, { run });
       }
