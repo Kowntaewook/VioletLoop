@@ -4,16 +4,23 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createAppServer } from '../src/server.js';
-import { RunStore } from '../src/store.js';
+import { PlanStore, RunStore } from '../src/store.js';
 
 test('local API saves a round and serves its retest', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'violetloop-'));
-  const server = createAppServer({ store: new RunStore(directory) });
+  const server = createAppServer({ store: new RunStore(join(directory, 'runs')), planStore: new PlanStore(join(directory, 'plans')), allowBaselineForTests: true });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
     const scenarios = await (await fetch(`${base}/api/scenarios`)).json();
     assert.equal(scenarios.scenarios.length, 5);
+    const skills = await (await fetch(`${base}/api/red/skills/identity`)).json();
+    assert.equal(skills.role, 'red');
+    assert.deepEqual(skills.tools, ['read_skill', 'simulate_behavior']);
+    assert.equal(skills.skills.length, 5);
+    const blueSkill = await (await fetch(`${base}/api/blue/skills/agentic-framework-review`)).json();
+    assert.equal(blueSkill.id, 'agentic-framework-review');
+    assert.equal(blueSkill.huntFamilies.length, 5);
     const created = await fetch(`${base}/api/runs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scenarioId: 'cloud', seed: 12 }) });
     assert.equal(created.status, 201);
     const { run } = await created.json();
@@ -29,9 +36,14 @@ test('local API saves a round and serves its retest', async () => {
     const list = await (await fetch(`${base}/api/runs`)).json();
     assert.equal(list.runs.length, 3);
     assert.deepEqual(replay.turns.map((turn) => turn.events), run.turns.map((turn) => turn.events));
+    const reviewedPlan = await fetch(`${base}/api/plans`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      objective: 'Review unusual access to protected records',
+      environment: 'A fictional internal workspace with account and audit events', mode: 'baseline'
+    }) });
+    assert.equal(reviewedPlan.status, 201);
+    const { plan } = await reviewedPlan.json();
     const custom = await fetch(`${base}/api/runs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-      scenarioId: 'custom', objective: 'Review unusual access to protected records',
-      environment: 'A fictional internal workspace with account and audit events', seed: 18
+      scenarioId: 'custom', planId: plan.id, seed: 18
     }) });
     assert.equal(custom.status, 201);
     const { run: customRun } = await custom.json();
@@ -42,6 +54,22 @@ test('local API saves a round and serves its retest', async () => {
     });
     assert.equal(customReplay.status, 201);
     assert.deepEqual((await customReplay.json()).run.exercise, customRun.exercise);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('user API requires an explicit AI model provider', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'violetloop-provider-'));
+  const server = createAppServer({ store: new RunStore(join(directory, 'runs')), planStore: new PlanStore(join(directory, 'plans')) });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const response = await fetch(`${base}/api/plans`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ objective: 'Review unusual identity activity', environment: 'Fictional identity audit source' }) });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /OpenAI API or local Ollama/);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await rm(directory, { recursive: true, force: true });

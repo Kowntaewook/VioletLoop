@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101115">
-  <meta name="description" content="VioletLoop is a local workspace for synthetic Red and Blue exercises.">
+  <meta name="description" content="VioletLoop is a local AI-assisted purple-team evidence workspace.">
   <title>VioletLoop — Exercise arena</title>
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
@@ -19,40 +19,46 @@
       <nav class="nav-list" aria-label="Exercise actions">
         <button class="nav-link nav-action" id="new-exercise" type="button"><span class="nav-icon nav-icon-arena" aria-hidden="true"></span>New exercise</button>
       </nav>
-      <div class="sidebar-section"><div class="nav-group">EXAMPLE BRIEFS</div><div id="scenario-shortcuts" class="sidebar-list"></div></div>
       <div class="sidebar-section"><div class="nav-group">RECENT RUNS</div><div id="sidebar-runs" class="sidebar-list"></div></div>
       <div class="nav-bottom"><a href="https://github.com/Kowntaewook/VioletLoop" target="_blank" rel="noopener noreferrer">Repository <span aria-hidden="true">↗</span></a></div>
     </aside>
 
     <div class="content-shell">
-      <header class="topbar"><div class="topbar-left"><span class="breadcrumb">Workspace</span><span class="breadcrumb-divider">/</span><strong>Exercises</strong></div><div class="topbar-right"><span class="environment-pill"><i></i> LOCAL SIMULATION</span><span class="topbar-version">v0.1</span></div></header>
+      <header class="topbar"><div class="topbar-left"><span class="breadcrumb">Workspace</span><span class="breadcrumb-divider">/</span><strong>Exercises</strong></div><div class="topbar-right"><span class="environment-pill"><i></i> SYNTHETIC MODE</span><span class="topbar-version">v0.2</span></div></header>
       <div class="page-tabs" aria-label="Run views"><a class="selected" href="#execution" data-view-link="execution">Execution</a><a href="#graph" data-view-link="graph">Graph</a><a href="#findings" data-view-link="findings">Findings</a><a href="#runs" data-view-link="runs">Runs</a></div>
 
       <main id="workspace" class="workspace">
         <div class="page-heading"><div class="page-title"><span class="page-overline">EXERCISE / <span id="run-identifier">NEW RUN</span></span><div class="page-title-line"><h1 id="page-title">Exercise arena</h1><span class="page-status" id="page-status"><i></i><span id="page-status-text">Ready</span></span></div></div><div class="section-actions"><button class="quiet-button" id="download-button" type="button" hidden>Export JSON <span aria-hidden="true">↓</span></button><button class="outline-button" id="retest-button" type="button" hidden>Tune rule <span aria-hidden="true">↗</span></button></div></div>
 
         <section class="control-panel" aria-labelledby="setup-heading">
-          <div class="panel-heading"><h2 id="setup-heading">Exercise brief</h2><span class="panel-heading-tag">LOCAL SIMULATION</span></div>
+          <div class="panel-heading"><h2 id="setup-heading">Exercise brief</h2><span class="panel-heading-tag">SYNTHETIC MODE</span></div>
           <form id="run-form" class="setup-grid brief-grid">
             <div class="brief-fields">
-              <div class="field-group"><label for="objective">Objective</label><textarea id="objective" name="objective" minlength="12" maxlength="240" rows="2" required>Detect suspicious access to sensitive documents</textarea></div>
-              <div class="field-group"><label for="environment">Environment</label><textarea id="environment" name="environment" minlength="12" maxlength="400" rows="2" required>A fictional workspace with sign-ins, document sharing, and audit logs</textarea></div>
+              <div class="field-group"><label for="objective">Objective</label><textarea id="objective" name="objective" minlength="12" maxlength="240" rows="2" required></textarea></div>
+              <div class="field-group"><label for="environment">Environment</label><textarea id="environment" name="environment" minlength="12" maxlength="400" rows="2" required></textarea></div>
             </div>
             <div class="config-fields">
-              <div class="field-group"><label for="red-mode">Red agent</label><select id="red-mode" name="redMode"><option value="baseline">Baseline demo</option><option value="ollama">Ollama AI</option></select></div>
-              <div class="field-group"><label for="blue-mode">Blue agent</label><select id="blue-mode" name="blueMode"><option value="baseline">Baseline demo</option><option value="ollama">Ollama AI</option></select></div>
-              <div class="field-group model-field" id="model-field" hidden><label for="model">Ollama model</label><input id="model" name="model" value="llama3.2" autocomplete="off" spellcheck="false"></div>
+              <div class="field-group"><label for="provider">Model provider</label><select id="provider" name="provider"><option value="ollama">Local model · Ollama</option><option value="openai">OpenAI API</option></select></div>
+              <div class="field-group model-field" id="model-field"><label for="model">Model</label><input id="model" name="model" value="llama3.2" autocomplete="off" spellcheck="false"></div>
               <div class="field-group seed-field"><label for="seed">Seed</label><input id="seed" name="seed" type="number" inputmode="numeric" min="0" max="999999" value="2408" required></div>
-              <button class="primary-button" id="run-button" type="submit"><span>Start simulation</span><span aria-hidden="true">↗</span></button>
+              <button class="primary-button" id="run-button" type="submit"><span>Review AI plan</span><span aria-hidden="true">↗</span></button>
             </div>
           </form>
+        </section>
+
+        <section class="surface-panel plan-panel" id="plan-panel" aria-labelledby="plan-heading" hidden>
+          <div class="panel-heading"><h2 id="plan-heading">Proposed exercise plan</h2><span class="panel-heading-tag" id="plan-mode-tag">AI PROPOSAL</span></div>
+          <div class="plan-context"><strong id="plan-rationale"></strong><span id="plan-identifier"></span></div>
+          <div class="plan-table-head"><span>BEHAVIOR</span><span>EXPECTED SOURCE</span><span>OBSERVABLE CUES</span></div>
+          <div id="plan-steps"></div>
+          <div class="plan-footer"><span>LOCAL SYNTHETIC EVENTS · 2 PER BEHAVIOR · NO HOST ACTION</span><span>REVIEW BEFORE RUNNING</span></div>
         </section>
 
         <div class="notice" id="notice" role="status" aria-live="polite" hidden><span class="notice-dot" aria-hidden="true"></span><span id="notice-text"></span></div>
 
         <section class="scoreboard" aria-label="Exercise results">
           <div class="score-item"><span class="score-label">TELEMETRY VISIBLE</span><strong class="score-value" id="red-score">—</strong></div>
-          <div class="score-item"><span class="score-label">RULE ALERTS</span><strong class="score-value" id="blue-score">—</strong></div>
+          <div class="score-item"><span class="score-label">RULE MATCHES</span><strong class="score-value" id="blue-score">—</strong></div>
           <div class="score-item"><span class="score-label">OPEN GAPS</span><strong class="score-value outcome-value" id="outcome">—</strong></div>
         </section>
 
@@ -61,13 +67,35 @@
           <div class="turn-nav" id="turn-nav" role="group" aria-label="Select turn" hidden></div>
           <div class="arena-empty" id="arena-empty"><span class="empty-mark" aria-hidden="true">◎</span><h3>No exercise yet</h3><a href="#setup-heading">Set an objective ↗</a></div>
           <div class="arena-grid" id="arena-grid" hidden>
-            <article class="role-card red-card" aria-labelledby="red-card-heading"><div class="role-head"><span class="role-tag role-tag-red">RED</span><span class="role-step" id="red-step"></span></div><h3 id="red-card-heading">Selected action</h3><p class="role-action" id="red-action"></p><details class="decision-log"><summary>Decision record</summary><p class="role-reason" id="red-reason"></p></details></article>
+            <article class="role-card red-card" aria-labelledby="red-card-heading"><div class="role-head"><span class="role-tag role-tag-red">RED</span><span class="role-step" id="red-step"></span></div><h3 id="red-card-heading">Selected action</h3><p class="role-action" id="red-action"></p><details class="decision-log"><summary>Decision record</summary><p class="role-reason" id="red-reason"></p></details><details class="red-skill-record" id="red-skill-record"><summary>Skill &amp; tool trace</summary><div id="red-tool-trace"></div></details></article>
             <div class="telemetry" aria-labelledby="telemetry-heading"><div class="telemetry-head"><h3 id="telemetry-heading">Observed events</h3><span class="telemetry-source" id="telemetry-source"></span></div><div class="event-table-head" aria-hidden="true"><span>TIME / SUBJECT</span><span>ACTIVITY / CUES</span><span>CLASS</span></div><div id="event-list"></div></div>
-            <article class="role-card blue-card" aria-labelledby="blue-card-heading"><div class="role-head"><span class="role-tag role-tag-blue">BLUE</span><span class="role-step" id="blue-step"></span></div><h3 id="blue-card-heading">Event review</h3><p class="role-action" id="blue-action"></p><p class="detection-record" id="detection-record"></p><details class="decision-log"><summary>Decision record</summary><p class="role-reason" id="blue-reason"></p></details></article>
+            <article class="role-card blue-card" aria-labelledby="blue-card-heading"><div class="role-head"><span class="role-tag role-tag-blue">BLUE</span><span class="role-step" id="blue-step"></span></div><h3 id="blue-card-heading">Event review</h3><p class="role-action" id="blue-action"></p><p class="detection-record" id="detection-record"></p><details class="decision-log"><summary>Decision record</summary><p class="role-reason" id="blue-reason"></p></details><details class="blue-coverage-record" id="blue-coverage-record"><summary>Agentic hunts · <span id="blue-coverage-count">5 untested</span></summary><div id="blue-coverage-list"></div></details></article>
           </div>
+          <div class="evidence-stages" id="evidence-stages" hidden>
+            <div><span>PLANNED SOURCE</span><strong id="stage-plan">—</strong></div>
+            <div><span>OBSERVED</span><strong id="stage-observed">—</strong></div>
+            <div><span>RULE MATCHES</span><strong id="stage-rule">—</strong></div>
+            <div><span>BLUE REVIEW</span><strong id="stage-blue">—</strong></div>
+            <div><span>ALERT DELIVERY</span><strong id="stage-delivery">Not measured</strong></div>
+            <div><span>RESPONSE</span><strong id="stage-response">Not measured</strong></div>
+          </div>
+          <div class="purple-review" id="purple-review" hidden><span>PURPLE REVIEW</span><strong id="purple-summary"></strong><div id="purple-recommendations"></div></div>
         </section>
 
-        <section class="surface-panel graph-panel" aria-labelledby="graph-heading"><div class="panel-heading"><h2 id="graph-heading">Exploration graph</h2><div class="graph-toolbar"><div class="graph-legend"><span><i class="legend-red"></i>Red</span><span><i class="legend-blue"></i>Blue</span><span><i class="legend-purple"></i>Review</span></div><div class="graph-controls" id="graph-controls"><button id="graph-prev" type="button" aria-label="Scroll graph left">←</button><button id="graph-next" type="button" aria-label="Scroll graph right">→</button></div></div></div><div class="graph-scroll"><div class="graph-canvas" id="graph-canvas" aria-label="Exercise graph"></div></div><div class="graph-detail" id="graph-detail" hidden><div class="graph-detail-titlebar"><span class="graph-detail-index" id="graph-detail-index">TURN 1</span><strong id="graph-detail-title">Selected action</strong><span id="graph-detail-result"></span></div><div class="graph-detail-evidence"><div><span>SOURCE</span><strong id="graph-detail-source"></strong></div><div><span>OBSERVED</span><strong id="graph-detail-observed"></strong></div><div><span>FLAGGED</span><strong id="graph-detail-flagged"></strong></div><div><span>JUDGMENT</span><strong id="graph-detail-judgment"></strong></div></div></div></section>
+        <section class="surface-panel graph-panel" aria-labelledby="graph-heading">
+          <div class="panel-heading"><h2 id="graph-heading">Execution graph</h2><div class="graph-toolbar"><div class="graph-legend"><span><i class="legend-red"></i>Red worker</span><span><i class="legend-blue"></i>Blue review</span><span><i class="legend-purple"></i>Purple loop</span></div><div class="graph-controls" id="graph-controls"><button id="graph-prev" type="button" aria-label="Scroll graph left">←</button><button id="graph-next" type="button" aria-label="Scroll graph right">→</button></div></div></div>
+          <div class="graph-context" id="graph-context" hidden></div>
+          <div class="graph-scroll"><div class="graph-canvas" id="graph-canvas" aria-label="Exercise evidence graph"></div></div>
+          <div class="graph-detail" id="graph-detail" hidden>
+            <div class="graph-detail-titlebar"><span class="graph-detail-index" id="graph-detail-index">TURN 01</span><strong id="graph-detail-title">Selected behavior</strong><span id="graph-detail-result"></span></div>
+            <div class="graph-detail-evidence">
+              <div><span>RED SKILL / DECISION</span><strong id="graph-detail-red"></strong></div>
+              <div><span>TOOL RECEIPTS</span><strong id="graph-detail-tools"></strong></div>
+              <div class="graph-detail-stack"><span>OBSERVED TELEMETRY</span><strong id="graph-detail-source"></strong><span>REFERENCE RULE</span><strong id="graph-detail-rule"></strong></div>
+              <div class="graph-detail-stack"><span>BLUE REVIEW</span><strong id="graph-detail-flagged"></strong><span>HUNT COVERAGE</span><strong id="graph-detail-hunts"></strong><span>PURPLE FIX</span><strong id="graph-detail-purple"></strong><strong id="graph-detail-judgment"></strong></div>
+            </div>
+          </div>
+        </section>
 
         <section class="surface-panel analysis-grid" id="analysis-grid" aria-labelledby="findings-heading"><div class="panel-heading"><h2 id="findings-heading">Findings</h2><span class="panel-count" id="finding-count">0 FINDINGS</span></div><div class="review-content"><div class="review-findings"><div class="review-table-head"><span>TURN</span><span>ACTIVITY</span><span>CUES</span><span>STATUS</span></div><div id="findings-list"></div><div id="finding-detail" class="finding-detail" hidden></div></div><div class="review-retest"><h3 id="compare-heading">Detection retest</h3><div class="rule-editor" id="rule-editor" hidden><label for="rule-cue">Add one observed cue to the baseline rule</label><select id="rule-cue"><option value="">Choose a cue</option></select><button class="outline-button" id="rule-retest-button" type="button">Replay with rule ↗</button></div><div id="compare-content"></div></div></div></section>
 

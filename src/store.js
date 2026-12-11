@@ -30,3 +30,28 @@ export class RunStore {
       ({ id, createdAt, scenarioId, scenarioName, seed, redMode, blueMode, retestOf, score }));
   }
 }
+
+const PLAN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export class PlanStore {
+  constructor(directory) {
+    this.directory = directory;
+  }
+
+  async save(plan) {
+    if (!PLAN_ID.test(plan?.id)) throw new Error('Invalid plan ID.');
+    await mkdir(this.directory, { recursive: true });
+    await writeFile(join(this.directory, `${plan.id}.json`), JSON.stringify(plan, null, 2), { flag: 'wx' });
+    return plan;
+  }
+
+  async get(id) {
+    if (typeof id !== 'string' || !PLAN_ID.test(id)) return null;
+    try {
+      return JSON.parse(await readFile(join(this.directory, `${id}.json`), 'utf8'));
+    } catch (error) {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    }
+  }
+}

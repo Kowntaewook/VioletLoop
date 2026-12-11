@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runEpisode } from '../src/arena.js';
+import { verifyToolLedger } from '../src/red-tools.js';
+import { createExercisePlan } from '../src/plan.js';
 
 test('a run keeps telemetry, rule alerts, Blue review, and hidden truth distinct', async () => {
   const run = await runEpisode({ scenarioId: 'identity', seed: 2408 });
@@ -17,6 +19,24 @@ test('a run keeps telemetry, rule alerts, Blue review, and hidden truth distinct
   assert.equal(run.score.alerts + run.score.analyticGaps, run.score.testable);
   assert.equal('redScore' in run.score, false);
   assert.equal('blueScore' in run.score, false);
+  assert.equal(run.toolLedger.length, 8);
+  assert.equal(verifyToolLedger(run.toolLedger), true);
+  for (const turn of run.turns) {
+    assert.equal(turn.red.toolCalls.length, 2);
+    assert.deepEqual(turn.red.toolCalls.map((call) => call.toolId), ['read_skill', 'simulate_behavior']);
+    assert.ok(turn.red.toolCalls.every((call) => call.skillId === turn.red.skill.id));
+    assert.ok(turn.red.toolCalls.every((call) => call.sourceKind === 'synthetic'));
+  }
+});
+
+test('an approved plan executes its exact skill order through the Red tool registry', async () => {
+  const plan = await createExercisePlan({
+    objective: 'Detect unusual account sign-ins and privilege changes',
+    environment: 'A fictional identity service with SSO and authentication audit events', mode: 'baseline'
+  });
+  const run = await runEpisode({ scenarioId: 'custom', seed: 2408, plan });
+  assert.deepEqual(run.redPlan.map((step) => step.actionId), plan.steps.map((step) => step.actionId));
+  assert.deepEqual(run.turns.map((turn) => turn.red.skill.id), plan.steps.map((step) => step.actionId));
 });
 
 test('a user brief changes the exercise action pool and is frozen for retest', async () => {
@@ -58,9 +78,11 @@ test('custom Red AI receives the brief while Blue AI receives only visible event
     const request = JSON.parse(options.body);
     const prompt = JSON.parse(request.messages[1].content);
     requests.push(prompt);
-    const decision = prompt.allowed
-      ? { actionId: prompt.allowed[0].id, reason: 'Selected an abstract action for this brief.' }
-      : { flaggedIds: [], reason: 'No visible event selected.' };
+    const decision = prompt.events
+      ? { flaggedIds: [], reason: 'No visible event selected.' }
+      : prompt.loadedSkill
+        ? { toolCall: { name: 'simulate_behavior', arguments: { skillId: prompt.loadedSkill.id } }, reason: 'Run the inspected behavior skill.' }
+        : { toolCall: { name: 'read_skill', arguments: { skillId: prompt.availableSkills[0].id } }, reason: 'Inspect a planned behavior skill.' };
     return Response.json({ message: { content: JSON.stringify(decision) } });
   };
   try {
@@ -71,11 +93,12 @@ test('custom Red AI receives the brief while Blue AI receives only visible event
     });
     assert.equal(run.turns.length, 4);
     assert.ok(run.turns.every((turn) => turn.red.meta.mode === 'ollama' && turn.blue.meta.mode === 'ollama'));
-    assert.equal(requests.filter((prompt) => prompt.allowed).length, 4);
+    assert.equal(requests.filter((prompt) => prompt.availableSkills).length, 8);
     assert.equal(requests.filter((prompt) => prompt.events).length, 4);
-    assert.ok(requests.filter((prompt) => prompt.allowed).every((prompt) => prompt.environment === run.exercise.environment));
-    assert.ok(requests.filter((prompt) => prompt.allowed).every((prompt) => !('priorDecisions' in prompt)));
+    assert.ok(requests.filter((prompt) => prompt.availableSkills).every((prompt) => prompt.environment === run.exercise.environment));
+    assert.ok(requests.filter((prompt) => prompt.availableSkills).every((prompt) => !('priorDecisions' in prompt)));
     assert.ok(requests.filter((prompt) => prompt.events).every((prompt) => !('objective' in prompt) && !('environment' in prompt) && !('truth' in prompt)));
+    assert.ok(requests.filter((prompt) => prompt.events).every((prompt) => !('availableSkills' in prompt) && !('loadedSkill' in prompt)));
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -122,7 +145,7 @@ test('retest preserves each agent model and does not initialize replayed Red', a
     scenarioId: 'identity', seed: 8302, previousRun: original,
     redMode: 'ollama', blueMode: 'baseline', model: ''
   });
-  assert.deepEqual(baselineRetest.agentModels, { red: 'model-A', blue: null });
+  assert.deepEqual(baselineRetest.agentModels, { plan: null, red: 'model-A', blue: null, purple: null });
   assert.equal(baselineRetest.model, 'model-A');
 
   delete original.agentModels; // Older saved runs have only per-turn model metadata.
@@ -133,7 +156,7 @@ test('retest preserves each agent model and does not initialize replayed Red', a
       scenarioId: 'identity', seed: 8302, previousRun: original,
       redMode: 'ollama', blueMode: 'ollama', model: 'model-B'
     });
-    assert.deepEqual(mixedRetest.agentModels, { red: 'model-A', blue: 'model-B' });
+    assert.deepEqual(mixedRetest.agentModels, { plan: null, red: 'model-A', blue: 'model-B', purple: null });
     assert.equal(mixedRetest.model, null);
     assert.ok(mixedRetest.turns.every((turn) => turn.red.meta.model === 'model-A' && turn.blue.meta.model === 'model-B'));
     assert.deepEqual(mixedRetest.turns.map((turn) => turn.events), original.turns.map((turn) => turn.events));
