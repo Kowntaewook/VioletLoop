@@ -1,14 +1,47 @@
 # VioletLoop product direction
 
-VioletLoop should help a Red and Blue team improve detection together. The desired loop is **plan → emulate → observe → investigate → identify the gap → change a detection → replay the same behavior → record evidence**. Red and Blue are separate roles for observation and measurement, then share evidence in a Purple review. A winner is not the output.
+<!-- impeccable:product-schema 1 -->
 
-The user enters a goal and a fictional environment. The exercise coordinator must turn that brief into explicit, reviewable test objectives: agreed behavior, scope, expected telemetry source, expected detection, and a criterion for a useful retest. A brief alone is not an emulation plan. The current keyword matcher only chooses from a small local library; it does not understand an arbitrary environment or generate a threat-informed plan. The UI and README must say so.
+## Platform
 
-## Current implementation
+web
 
-The app runs a four-step synthetic fixture. Red selects an abstract action; the arena generates one activity event and one normal event. Blue independently reviews visible events. A separate baseline analytic matches events with two non-routine cues. The review records telemetry visibility, analytic matches, Blue's event selections, and known synthetic ground truth. The findings distinguish absent telemetry, an analytic miss, an analytic false positive, a Blue review miss, and a Blue review false positive. A user can add one observed cue to the analytic and replay the exact Red plan and telemetry. The comparison shows both improvement and new noise.
+## Users
+
+The confirmed starting user is an individual who wants to build and run AI-assisted purple-team exercises. The needs of a multi-person security team are still an open product decision.
+
+## Product Purpose
+
+VioletLoop should help Red and Blue improve detection together. The intended loop is **plan → emulate → observe → investigate → identify the gap → change a detection → replay the same behavior → record evidence**. Red and Blue are separate roles for observation and measurement, then share evidence in a Purple review. A winner is not the output.
+
+## Positioning
+
+The intended mechanism is a local, brief-driven workspace that records Red behavior, telemetry, rule matches, and Blue review separately, then compares a fixed-input retest. Its current synthetic implementation demonstrates only one slice of that workflow. No claim of production coverage or superiority over another tool has been established.
+
+## Operating Context
+
+The user writes a goal and describes a fictional environment in an English-language browser UI. A local Node.js server runs the exercise, saves JSON records on the user's machine, and can call a local Ollama model when selected. The current keyword matcher chooses from a small local behavior library; it does not understand an arbitrary environment or generate a threat-informed emulation plan. Four example briefs populate the form. Unsupported briefs return an explicit error.
+
+## Capabilities and Constraints
+
+The app runs a four-step synthetic fixture. Red selects an abstract action; the arena generates one activity event and one normal event. Blue independently reviews visible events. A separate baseline analytic matches events with two non-routine cues. The review records telemetry visibility, analytic matches, Blue's event selections, and known synthetic ground truth. Findings distinguish absent telemetry, an analytic miss, an analytic false positive, a Blue review miss, and a Blue review false positive. A user can add one observed cue to the analytic and replay the exact Red plan and telemetry. The comparison shows both improvement and new noise.
 
 This is an **offline prototype of one detection-validation slice**, not a full purple-team operation. It has no real telemetry ingestion, SIEM alert, analyst case, response action, ATT&CK-grounded emulation plan, or detection rule deployment. The run must never claim production coverage, detection latency, or response effectiveness. The optional Ollama Red and Blue decisions are constrained to local IDs. Baseline modes are deterministic demos.
+
+## Brand Commitments
+
+The product name is VioletLoop. The user requested an English-only frontend, a black and purple palette, and ARTEX as a reference for the interface's density and material character. The mark is the existing interwoven V in `public/mark.svg`.
+
+## Evidence on Hand
+
+`src/scenarios.js` contains fictional Identity, Endpoint, Cloud, SaaS, and telemetry-gap fixtures. `docs/images/` contains screenshots captured from an actual local Baseline run and retest. `docs/RESEARCH.md` records the methodology and measurement limits; `docs/VALIDATION.md` records local tests and a historical Ollama comparison. There is no production telemetry or evidence of real-world detection coverage.
+
+## Product Principles
+
+1. Plan an observable behavior and expected evidence before judging it.
+2. Separate source visibility, analytic matching, Blue review, alert delivery, and response; mark unmeasured stages explicitly.
+3. Make every claimed improvement traceable to a recorded change and a replay with fixed inputs.
+4. Keep the synthetic demo and actual operational capability clearly labeled.
 
 ## Next product milestones
 

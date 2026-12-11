@@ -2,4 +2,6 @@ data/
 .DS_Store
 node_modules/
 .taste-skill/
-.impeccable/
+.impeccable/review/
+.impeccable/hook.cache.json
+.impeccable/config.local.json

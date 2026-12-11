@@ -1,27 +1,95 @@
-# VioletLoop interface
+---
+name: VioletLoop
+description: Compact dark exercise workbench
+colors:
+  canvas: "#101115"
+  rail: "#14151a"
+  panel: "#1a1b21"
+  graph: "#1c1d26"
+  border: "#32323b"
+  text: "#e8e7ed"
+  muted: "#aaa8b3"
+  purple-action: "#9464ec"
+  purple-button: "#7644cf"
+  red-evidence: "#f47c9b"
+  blue-evidence: "#8db6fb"
+typography:
+  title:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif'
+    fontSize: "18px"
+    fontWeight: 700
+    lineHeight: 1.2
+  body:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif'
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.45
+  label:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif'
+    fontSize: "11px"
+    fontWeight: 700
+rounded:
+  panel: "3px"
+  control: "4px"
+spacing:
+  tight: "4px"
+  row: "8px"
+  panel: "15px"
+  page: "24px"
+components:
+  button-primary:
+    backgroundColor: "{colors.purple-button}"
+    textColor: "#ffffff"
+    rounded: "{rounded.control}"
+    height: "34px"
+    padding: "0 10px"
+  surface-panel:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.panel}"
+  navigation-tab:
+    backgroundColor: "#23212a"
+    textColor: "#f0eafa"
+    padding: "0 13px"
+  brief-input:
+    backgroundColor: "#24252c"
+    textColor: "#eceaf0"
+    rounded: "3px"
+    height: "34px"
+  evidence-row:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.text}"
+    padding: "9px 15px"
+  finding-row:
+    backgroundColor: "#282331"
+    textColor: "#ead7ff"
+    padding: "9px 15px"
+  graph-node:
+    backgroundColor: "#292532"
+    textColor: "#e9ddf6"
+    rounded: "50%"
+    height: "44px"
+    width: "44px"
+---
 
-## Direction
+# Design System: VioletLoop
 
-A compact, dark exercise workbench. [ARTEX's public screenshots](https://github.com/BaaRai/ARTEX/blob/main/README.md#screenshots) inform the separation between global navigation and task views, compact tables, restrained dividers, and status pills. The reference screenshots use a light theme; VioletLoop uses its own black and purple palette, markup, styles, and interwoven V mark. Purple identifies the brand, primary action, and selected state. The graph connects synthetic Red actions to Blue decisions with circular nodes and a selected-turn evidence inspector.
-
-The rail offers New exercise, example briefs, and recent runs; the top tabs switch between Execution, Graph, Findings, and Runs. Execution begins with editable objective and environment fields and separate Red and Blue controls, then visibility, rule alerts, open gaps, the event stream, and a graph dock. Example briefs fill the form rather than choosing a fixed scenario. Decision reasons stay in expandable records. The graph inspector shows source, observation count, flagged event IDs, and judgment for the selected turn. Findings separates source, analytic, and Blue review gaps. Its active row fills the table width while text aligns with the header; a side panel exposes the evidence, observed-cue rule edit, and fixed-input retest comparison. Evidence rows name their synthetic source; missing telemetry uses an amber status and is never shown as a Blue miss. There is no marketing hero or explanatory copy beneath form controls and headings.
-
-## Tokens
-
-| Role | Value |
-| --- | --- |
-| Canvas | `#101115` |
-| Rail | `#14151a` |
-| Panel | `#1a1b21` |
-| Graph | `#1c1d26` |
-| Border | `#32323b` |
-| Text | `#e8e7ed` |
-| Purple action | `#9464ec` |
-| Red evidence | `#f47c9b` |
-| Blue evidence | `#8db6fb` |
-
-Panels have a 3px radius with thin dividers. Inputs and buttons have small radii. Red and Blue identify evidence roles. Purple is reserved for actions and selection. The graph uses linked circular nodes and outside labels instead of repeated cards.
-
-## Responsive behavior
-
-At narrower widths the setup form wraps into two columns, the execution columns stack, and the graph scrolls horizontally. A model field spans the mobile form; at 320px, event rows place activity beneath the time and status. The New exercise action and run tabs remain visible. Focus styles and reduced-motion preferences remain supported.
+<!-- impeccable:design-map -->
+Name: VioletLoop
+Colors: primary: purple-action #9464ec; red evidence: red-evidence #f47c9b; blue evidence: blue-evidence #8db6fb
+Fonts: -apple-system (title, body, label)
+Type sizes: title 18px, body 12px, label 11px
+Spacing: tight 4px, row 8px, panel 15px, page 24px
+Radius: panel 3px, control 4px
+North Star: "The Exercise Workbench"
+Don't:
+- Don't present synthetic rule matches as delivered alerts or production coverage.
+- Don't add explanatory filler beneath every heading or field.
+- Don't replace connected graph nodes with a row of generic rectangular cards.
+Do:
+- Do use the nearly black canvas and quiet dividers to keep evidence readable.
+- Do reserve purple for primary action and selected state, and Red and Blue colors for their exercise roles.
+- Do align table headers, rows, evidence details, and responsive variants to the same content edges.
+Components (11): Primary button, Navigation tabs, Brief fields, Evidence rows, Finding rows, Graph nodes, Selected navigation tab, Brief input, Evidence row, Finding row, Graph node
+Map: public/styles.css
+Full: .impeccable/design-full.md (read a section when you need its detail)

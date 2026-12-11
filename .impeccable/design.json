@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T03:10:29Z",
+  "title": "Design System: VioletLoop",
+  "extensions": {
+    "colorMeta": {
+      "purple-action": {
+        "role": "primary",
+        "displayName": "Purple action",
+        "canonical": "#9464ec",
+        "tonalRamp": [
+          "#20162f",
+          "#382552",
+          "#583681",
+          "#7644cf",
+          "#9464ec",
+          "#b18bf2",
+          "#d2bafa",
+          "#f0e7ff"
+        ]
+      },
+      "red-evidence": {
+        "role": "red evidence",
+        "displayName": "Red evidence",
+        "canonical": "#f47c9b",
+        "tonalRamp": [
+          "#301820",
+          "#552532",
+          "#843c51",
+          "#b65974",
+          "#f47c9b",
+          "#f7a9bc",
+          "#fbd2dc",
+          "#fff0f4"
+        ]
+      },
+      "blue-evidence": {
+        "role": "blue evidence",
+        "displayName": "Blue evidence",
+        "canonical": "#8db6fb",
+        "tonalRamp": [
+          "#182237",
+          "#253755",
+          "#3c5a87",
+          "#6188c9",
+          "#8db6fb",
+          "#b4d0fd",
+          "#d8e6ff",
+          "#f0f6ff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Page title",
+        "purpose": "Exercise title and active view."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Evidence and control copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Navigation, headers, status, and form labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "surface-depth",
+        "value": "inset 0 1px 0 #ffffff08, 0 3px 15px #0000001c",
+        "purpose": "Subtle separation of main work surfaces."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide-adjustment",
+        "value": "1050px"
+      },
+      {
+        "name": "stacked-execution",
+        "value": "900px"
+      },
+      {
+        "name": "mobile-shell",
+        "value": "700px"
+      },
+      {
+        "name": "narrow-events",
+        "value": "360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main simulation action.",
+      "html": "<button class=\"ds-button-primary\" type=\"button\">Start simulation</button>",
+      "css": ".ds-button-primary{height:34px;padding:0 10px;border:1px solid #9c70e8;border-radius:4px;background:#7644cf;color:#fff;font:670 11px -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif;cursor:pointer}.ds-button-primary:hover{background:#8752e0}.ds-button-primary:focus-visible{outline:2px solid #9464ec;outline-offset:2px}.ds-button-primary:active{background:#643ab5}.ds-button-primary:disabled{opacity:.6;cursor:wait}"
+    },
+    {
+      "name": "Selected navigation tab",
+      "kind": "nav",
+      "refersTo": "navigation-tab",
+      "description": "Current task view in the top tab bar.",
+      "html": "<a class=\"ds-navigation-tab\" href=\"#execution\" aria-current=\"page\">Execution</a>",
+      "css": ".ds-navigation-tab{display:inline-flex;align-items:center;height:34px;padding:0 13px;border-bottom:2px solid #a57af0;background:#23212a;color:#f0eafa;font:650 11px -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif;text-decoration:none}.ds-navigation-tab:hover{color:#fff}.ds-navigation-tab:focus-visible{outline:2px solid #9464ec;outline-offset:2px}.ds-navigation-tab:active{background:#30283c}"
+    },
+    {
+      "name": "Brief input",
+      "kind": "input",
+      "refersTo": "brief-input",
+      "description": "Editable objective or environment field.",
+      "html": "<input class=\"ds-brief-input\" type=\"text\" value=\"Detect unusual access\" aria-label=\"Objective\">",
+      "css": ".ds-brief-input{box-sizing:border-box;width:100%;height:34px;padding:0 9px;border:1px solid #41414c;border-radius:3px;background:#24252c;color:#eceaf0;font:400 12px -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif}.ds-brief-input:hover{border-color:#8063b5}.ds-brief-input:focus-visible{outline:2px solid #a87bf1;outline-offset:1px}.ds-brief-input:disabled{opacity:.6}"
+    },
+    {
+      "name": "Evidence row",
+      "kind": "custom",
+      "refersTo": "evidence-row",
+      "description": "Observed activity, cues, and classification.",
+      "html": "<div class=\"ds-evidence-row\"><span>T+01:00</span><strong>Workspace admin setting change</strong><span>RED</span></div>",
+      "css": ".ds-evidence-row{display:grid;grid-template-columns:85px minmax(0,1fr) 50px;gap:10px;align-items:center;min-height:68px;padding:9px 15px;border-top:1px solid #34343e;background:#1a1b21;color:#e8e7ed;font:400 11px -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif}.ds-evidence-row strong{font-size:12px}.ds-evidence-row span:last-child{color:#f47c9b;text-align:right}"
+    },
+    {
+      "name": "Finding row",
+      "kind": "button",
+      "refersTo": "finding-row",
+      "description": "Selected gap in the evidence table.",
+      "html": "<button class=\"ds-finding-row\" type=\"button\" aria-pressed=\"true\"><span>02</span><strong>Detection rule missed activity</strong><span>RULE GAP</span></button>",
+      "css": ".ds-finding-row{box-sizing:border-box;display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:45px;padding:9px 15px;border:0;border-bottom:1px solid #34343e;background:#282331;color:#ead7ff;text-align:left;font:400 11px -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif;cursor:pointer}.ds-finding-row strong{font-size:12px}.ds-finding-row span:last-child{color:#ff9cb2}.ds-finding-row:hover{background:#332940}.ds-finding-row:focus-visible{outline:2px solid #9464ec;outline-offset:-2px}.ds-finding-row:active{background:#3a2d4b}"
+    },
+    {
+      "name": "Graph node",
+      "kind": "custom",
+      "refersTo": "graph-node",
+      "description": "Selected synthetic exercise step in the exploration graph.",
+      "html": "<button class=\"ds-graph-node\" type=\"button\" aria-label=\"Turn 1 Red action\">1</button>",
+      "css": ".ds-graph-node{display:grid;place-items:center;width:44px;height:44px;border:2px solid #bc6d88;border-radius:50%;background:#392630;color:#ffd6df;font:730 15px -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif;cursor:pointer}.ds-graph-node:hover{border-color:#c7a3f6}.ds-graph-node:focus-visible{outline:2px solid #9464ec;outline-offset:2px}.ds-graph-node:active{background:#4b3547}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Exercise Workbench",
+    "overview": "A compact, dark workspace for inspecting synthetic security evidence. [ARTEX's public screenshots](https://github.com/BaaRai/ARTEX/blob/main/README.md#screenshots) inform the separation between global navigation and task views, compact tables, restrained dividers, and status pills. VioletLoop uses its own black and purple palette, markup, styles, and interwoven V mark. Purple identifies the brand, primary action, and selected state. Red and Blue identify evidence roles.\n\nThe rail offers New exercise, example briefs, and recent runs; the top tabs switch between Execution, Graph, Findings, and Runs. There is no marketing hero or explanatory copy beneath form controls and headings.",
+    "keyCharacteristics": [
+      "dense evidence rows",
+      "quiet surfaces and dividers",
+      "purple selected states",
+      "distinct Red and Blue roles",
+      "connected circular graph nodes"
+    ],
+    "rules": [],
+    "dos": [
+      "Do use the nearly black canvas and quiet dividers to keep evidence readable.",
+      "Do reserve purple for primary action and selected state, and Red and Blue colors for their exercise roles.",
+      "Do align table headers, rows, evidence details, and responsive variants to the same content edges."
+    ],
+    "donts": [
+      "Don't present synthetic rule matches as delivered alerts or production coverage.",
+      "Don't add explanatory filler beneath every heading or field.",
+      "Don't replace connected graph nodes with a row of generic rectangular cards."
+    ]
+  }
+}
