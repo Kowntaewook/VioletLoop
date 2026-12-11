@@ -1,0 +1,223 @@
+{
+  "model": "qwen-uncensored-long:latest",
+  "seeds": [
+    2408,
+    8302
+  ],
+  "scope": "local synthetic fixtures",
+  "cases": [
+    {
+      "scenario": "identity",
+      "seed": 2408,
+      "fixedInputs": true,
+      "testable": 4,
+      "missingData": 0,
+      "baseline": {
+        "hits": 2,
+        "misses": 2,
+        "falsePositives": 0
+      },
+      "ai": {
+        "hits": 4,
+        "misses": 0,
+        "falsePositives": 1
+      },
+      "modelCalls": 4,
+      "retries": 0,
+      "durationMs": 20130
+    },
+    {
+      "scenario": "identity",
+      "seed": 8302,
+      "fixedInputs": true,
+      "testable": 4,
+      "missingData": 0,
+      "baseline": {
+        "hits": 2,
+        "misses": 2,
+        "falsePositives": 0
+      },
+      "ai": {
+        "hits": 4,
+        "misses": 0,
+        "falsePositives": 2
+      },
+      "modelCalls": 4,
+      "retries": 0,
+      "durationMs": 21291
+    },
+    {
+      "scenario": "endpoint",
+      "seed": 2408,
+      "fixedInputs": true,
+      "testable": 4,
+      "missingData": 0,
+      "baseline": {
+        "hits": 2,
+        "misses": 2,
+        "falsePositives": 0
+      },
+      "ai": {
+        "hits": 4,
+        "misses": 0,
+        "falsePositives": 0
+      },
+      "modelCalls": 4,
+      "retries": 0,
+      "durationMs": 23804
+    },
+    {
+      "scenario": "endpoint",
+      "seed": 8302,
+      "fixedInputs": true,
+      "testable": 4,
+      "missingData": 0,
+      "baseline": {
+        "hits": 2,
+        "misses": 2,
+        "falsePositives": 0
+      },
+      "ai": {
+        "hits": 4,
+        "misses": 0,
+        "falsePositives": 0
+      },
+      "modelCalls": 4,
+      "retries": 0,
+      "durationMs": 23807
+    },
+    {
+      "scenario": "cloud",
+      "seed": 2408,
+      "fixedInputs": true,
+      "testable": 4,
+      "missingData": 0,
+      "baseline": {
+        "hits": 2,
+        "misses": 2,
+        "falsePositives": 0
+      },
+      "ai": {
+        "hits": 4,
+        "misses": 0,
+        "falsePositives": 0
+      },
+      "modelCalls": 4,
+      "retries": 0,
+      "durationMs": 27579
+    },
+    {
+      "scenario": "cloud",
+      "seed": 8302,
+      "fixedInputs": true,
+      "testable": 4,
+      "missingData": 0,
+      "baseline": {
+        "hits": 2,
+        "misses": 2,
+        "falsePositives": 0
+      },
+      "ai": {
+        "hits": 4,
+        "misses": 0,
+        "falsePositives": 0
+      },
+      "modelCalls": 4,
+      "retries": 0,
+      "durationMs": 23258
+    },
+    {
+      "scenario": "saas",
+      "seed": 2408,
+      "fixedInputs": true,
+      "testable": 4,
+      "missingData": 0,
+      "baseline": {
+        "hits": 2,
+        "misses": 2,
+        "falsePositives": 0
+      },
+      "ai": {
+        "hits": 3,
+        "misses": 1,
+        "falsePositives": 1
+      },
+      "modelCalls": 4,
+      "retries": 0,
+      "durationMs": 22053
+    },
+    {
+      "scenario": "saas",
+      "seed": 8302,
+      "fixedInputs": true,
+      "testable": 4,
+      "missingData": 0,
+      "baseline": {
+        "hits": 2,
+        "misses": 2,
+        "falsePositives": 0
+      },
+      "ai": {
+        "hits": 4,
+        "misses": 0,
+        "falsePositives": 0
+      },
+      "modelCalls": 4,
+      "retries": 0,
+      "durationMs": 23035
+    },
+    {
+      "scenario": "telemetry-gap",
+      "seed": 2408,
+      "fixedInputs": true,
+      "testable": 3,
+      "missingData": 1,
+      "baseline": {
+        "hits": 2,
+        "misses": 1,
+        "falsePositives": 0
+      },
+      "ai": {
+        "hits": 3,
+        "misses": 0,
+        "falsePositives": 1
+      },
+      "modelCalls": 3,
+      "retries": 0,
+      "durationMs": 15665
+    },
+    {
+      "scenario": "telemetry-gap",
+      "seed": 8302,
+      "fixedInputs": true,
+      "testable": 3,
+      "missingData": 1,
+      "baseline": {
+        "hits": 2,
+        "misses": 1,
+        "falsePositives": 0
+      },
+      "ai": {
+        "hits": 3,
+        "misses": 0,
+        "falsePositives": 1
+      },
+      "modelCalls": 3,
+      "retries": 0,
+      "durationMs": 16554
+    }
+  ],
+  "summary": {
+    "completed": 10,
+    "failed": 0,
+    "testable": 38,
+    "missingData": 2,
+    "baselineHits": 20,
+    "baselineFalsePositives": 0,
+    "aiHits": 37,
+    "aiFalsePositives": 6,
+    "modelCalls": 38,
+    "retries": 0,
+    "durationMs": 217176
+  }
+}

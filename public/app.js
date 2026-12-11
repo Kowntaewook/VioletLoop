@@ -266,10 +266,15 @@ function renderTurn(index) {
   $('graph-detail-index').textContent = `TURN ${turn.step}`;
   $('graph-detail-title').textContent = turn.red.label;
   $('graph-detail-result').textContent = turnStatus(turn) === 'missing_data' ? 'Telemetry missing' : turn.judgment.detected ? 'Detected by Blue' : 'Missed by Blue';
+  $('graph-detail-source').textContent = turn.observation?.source ?? turn.events[0]?.source ?? 'Synthetic fixture';
+  $('graph-detail-observed').textContent = `${turn.observation?.observedEvents ?? turn.events.length} / ${turn.observation?.expectedEvents ?? turn.events.length} events`;
+  $('graph-detail-flagged').textContent = turn.blue.flaggedIds.length ? turn.blue.flaggedIds.join(', ') : 'None';
+  $('graph-detail-judgment').textContent = `${statusLabel(turnStatus(turn))}${turn.judgment.falsePositive ? ' · False positive' : ''}`;
   $('red-action').textContent = turn.red.label;
   $('red-reason').textContent = turn.red.reason;
   $('blue-action').textContent = turnStatus(turn) === 'missing_data' ? 'No telemetry available' : turn.blue.flaggedIds.length ? `${turn.blue.flaggedIds.length} event${turn.blue.flaggedIds.length === 1 ? '' : 's'} flagged` : 'No events flagged';
   $('blue-reason').textContent = turnStatus(turn) === 'missing_data' ? 'The synthetic audit source produced no events.' : turn.blue.reason;
+  for (const detail of document.querySelectorAll('.decision-log')) detail.open = false;
   $('telemetry-source').textContent = turn.observation?.source ?? turn.events[0]?.source ?? '';
   const list = $('event-list');
   list.replaceChildren();
@@ -579,6 +584,11 @@ async function init() {
   }
   window.addEventListener('hashchange', () => setView(location.hash.slice(1), false));
   $('run-form').addEventListener('submit', createRun);
+  $('new-exercise').addEventListener('click', () => {
+    clearRunView();
+    setView('execution');
+    $('setup-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('retest-button').addEventListener('click', retest);
   $('download-button').addEventListener('click', download);
   $('red-mode').addEventListener('change', updateModelField);

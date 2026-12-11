@@ -6,7 +6,8 @@
   "description": "A local Red–Blue simulation and evidence review workbench",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "evaluate": "node scripts/evaluate.mjs"
   },
   "engines": {
     "node": ">=22"

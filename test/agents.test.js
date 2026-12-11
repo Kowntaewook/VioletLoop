@@ -22,6 +22,7 @@ test('Red retries an invalid structured response and records model provenance', 
   assert.deepEqual(decision.meta.mode, 'ollama');
   assert.equal(decision.meta.attempts, 2);
   assert.deepEqual(requests[0].format.properties.actionId.enum, ['allowed']);
+  assert.equal(requests[0].think, false);
   assert.equal(requests.length, 2);
 });
 

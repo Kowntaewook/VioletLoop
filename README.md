@@ -16,7 +16,7 @@ Open `http://127.0.0.1:4173`. The baseline Red and Blue modes are deterministic 
 
 ### Optional local AI
 
-Run Ollama with a model installed, then select **Ollama AI** for Red or Blue and enter the installed model name. The app calls only the local Ollama `127.0.0.1:11434/api/chat` endpoint. Requests constrain outputs to allowed abstract action IDs or Blue-visible event IDs; application code validates the result again. A malformed decision gets one retry, then the run stops with an error. The app never presents a baseline decision as an AI result. Each turn records the agent mode, and AI turns record the model, attempt count, and duration. Runs also record `agentModels.red` and `agentModels.blue` separately because a retest can replay an earlier Red model while using a different Blue model. The request format follows the [Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md).
+Run Ollama with a model installed, then select **Ollama AI** for Red or Blue and enter the installed model name. The app calls only the local Ollama `127.0.0.1:11434/api/chat` endpoint. Requests constrain outputs to allowed abstract action IDs or Blue-visible event IDs; application code validates the result again. The request asks thinking-capable models for non-thinking output; each model call still has a 45-second timeout. A malformed decision gets one retry, then the run stops with an error. The app never presents a baseline decision as an AI result. Each turn records the agent mode, and AI turns record the model, attempt count, and duration. Runs also record `agentModels.red` and `agentModels.blue` separately because a retest can replay an earlier Red model while using a different Blue model. The request format follows the [Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md).
 
 ## Exercise
 
@@ -36,6 +36,16 @@ Runs are stored as JSON under `data/runs/` on the local machine and can be expor
 ```bash
 npm test
 ```
+
+To compare a local Blue model with the baseline on identical synthetic inputs across five scenarios and two fixed seeds:
+
+```bash
+npm run evaluate -- <installed-ollama-model>
+```
+
+The evaluation prints JSON with per-case detection, false positives, retries, and model time. It does not save runs or measure production detection coverage.
+
+[Local validation results](docs/VALIDATION.md) record a real Ollama run, fixed-input retests, and a ten-case synthetic Blue comparison.
 
 The project uses no external packages. `src/scenarios.js` defines synthetic fixtures, `src/agents.js` contains baseline and Ollama agents, `src/arena.js` manages the simulation and judging, `src/server.js` serves the local API, and `public/` contains the interface.
 

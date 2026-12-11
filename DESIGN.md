@@ -2,16 +2,16 @@
 
 ## Direction
 
-A compact, dark exercise workbench. ARTEX informs the navigation rail, sticky task header, real content tabs, and dense evidence rows. Purple identifies the brand, primary action, and selected state. VioletLoop uses its own markup, styles, and interwoven V mark. The graph connects synthetic Red actions to Blue decisions with circular nodes and lets a user open the corresponding turn.
+A compact, dark exercise workbench. [ARTEX's public screenshots](https://github.com/BaaRai/ARTEX/blob/main/README.md#screenshots) inform the separation between global navigation and task views, compact tables, restrained dividers, and status pills. The reference screenshots use a light theme; VioletLoop uses its own black and purple palette, markup, styles, and interwoven V mark. Purple identifies the brand, primary action, and selected state. The graph connects synthetic Red actions to Blue decisions with circular nodes and a selected-turn evidence inspector.
 
-Execution starts with exercise controls and results, then the event stream and a graph dock. Graph, Findings, and Runs are separate views. Evidence rows name their synthetic source; missing telemetry uses an amber status and is never shown as a Blue miss. There is no marketing hero or explanatory copy beneath form controls and headings.
+The rail offers New exercise, scenarios, and recent runs; the top tabs switch between Execution, Graph, Findings, and Runs. Execution starts with exercise controls and results, then the event stream and a graph dock. Decision reasons stay in expandable records. The graph inspector shows source, observation count, flagged event IDs, and judgment for the selected turn. Findings and Runs use content-driven panel height. Evidence rows name their synthetic source; missing telemetry uses an amber status and is never shown as a Blue miss. There is no marketing hero or explanatory copy beneath form controls and headings.
 
 ## Tokens
 
 | Role | Value |
 | --- | --- |
 | Canvas | `#101115` |
-| Rail | `#15161b` |
+| Rail | `#14151a` |
 | Panel | `#1a1b21` |
 | Graph | `#1c1d26` |
 | Border | `#32323b` |
@@ -24,4 +24,4 @@ Panels have a 3px radius with thin dividers. Inputs and buttons have small radii
 
 ## Responsive behavior
 
-At narrower widths the setup form wraps into two columns, the execution columns stack, and the graph scrolls horizontally. Navigation stays available as a compact icon row. Focus styles and reduced-motion preferences remain supported.
+At narrower widths the setup form wraps into two columns, the execution columns stack, and the graph scrolls horizontally. A model field spans the mobile form; at 320px, event rows place activity beneath the time and status. The New exercise action and run tabs remain visible. Focus styles and reduced-motion preferences remain supported.

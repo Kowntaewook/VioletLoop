@@ -26,4 +26,4 @@ Reviewed 2026-12-11. These sources informed VioletLoop's local simulation and ev
 
 ## Limits and next research gate
 
-All events are fictional fixtures. The Ollama path was tested with mocked protocol responses; a local Ollama service and model were unavailable during this pass. Real telemetry support would require an explicit source contract, authorization, event provenance, missing-data semantics, and separate measures for detection and analyst response before any coverage claim.
+All events are fictional fixtures. The Ollama path was tested with mocked protocol responses and later with a local model; the [validation record](VALIDATION.md) gives the model, controlled inputs, and observed results. Real telemetry support would require an explicit source contract, authorization, event provenance, missing-data semantics, and separate measures for detection and analyst response before any coverage claim.

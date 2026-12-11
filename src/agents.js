@@ -51,7 +51,7 @@ async function askOllama(model, system, prompt, schema, fetchImpl, timeoutMs) {
     const response = await fetchImpl(OLLAMA_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ model, stream: false, format: schema, options: { temperature: 0 }, messages: [
+      body: JSON.stringify({ model, stream: false, think: false, format: schema, options: { temperature: 0 }, messages: [
         { role: 'system', content: system },
         { role: 'user', content: JSON.stringify(prompt) }
       ] }),
