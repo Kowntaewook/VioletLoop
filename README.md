@@ -16,18 +16,18 @@ Open `http://127.0.0.1:4173`. The baseline Red and Blue modes are deterministic 
 
 ### Optional local AI
 
-Run Ollama with a model installed, then select **Ollama AI** for Red or Blue and enter the installed model name. The app calls only the local Ollama `127.0.0.1:11434/api/chat` endpoint. Model output is validated against the allowed abstract action IDs or visible event IDs. A missing Ollama service or invalid model response stops that run with an error. The request format follows the [Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md).
+Run Ollama with a model installed, then select **Ollama AI** for Red or Blue and enter the installed model name. The app calls only the local Ollama `127.0.0.1:11434/api/chat` endpoint. Requests constrain outputs to allowed abstract action IDs or Blue-visible event IDs; application code validates the result again. A malformed decision gets one retry, then the run stops with an error. The app never presents a baseline decision as an AI result. Each turn records the agent mode, and AI turns record the model, attempt count, and duration. The request format follows the [Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md).
 
 ## Exercise
 
-1. Select an Identity, Endpoint, or Cloud scenario and a seed.
+1. Select an Identity, Endpoint, Cloud, SaaS, or Telemetry gap scenario and a seed.
 2. Red chooses one abstract action per turn.
-3. The arena creates one Red event and one normal event from synthetic fixtures.
-4. Blue sees the two events, without ground truth, and selects investigation targets.
+3. The arena creates one Red event and one normal event from synthetic fixtures. The Telemetry gap scenario withholds one turn's events to represent an unavailable source.
+4. Blue sees the available events, without ground truth, and selects investigation targets. New fixtures use opaque seeded IDs and vary event and time ordering so those fields do not reveal the answer.
 5. The judge saves the turn result. The graph connects the Red decision, Blue decision, and review.
-6. **Retest** reuses the Red plan, seed, and normal activity while giving Blue cues from previous misses.
+6. **Retest** reuses the exact Red plan, events, truth, and observation state while giving Blue cues from previous misses. Findings show a turn-by-turn before/after comparison.
 
-The score is an exercise aid. Red impact reflects missed activity relative to the scenario threshold. The Blue score combines recall (60%) and precision (40%) and subtracts five points per false positive. The outcome uses the scenario threshold plus detection and false-positive counts. None of these numbers claim real-world detection coverage.
+The score is an exercise aid. Red impact reflects missed observable activity relative to the scenario threshold. The Blue score combines recall on testable turns (60%) and precision (40%) and subtracts five points per false positive. A missing-data turn is excluded from the detection denominator and makes the outcome **Incomplete**. None of these numbers claim real-world detection coverage.
 
 Runs are stored as JSON under `data/runs/` on the local machine and can be exported from the interface. This directory is excluded from Git.
 
@@ -39,6 +39,6 @@ npm test
 
 The project uses no external packages. `src/scenarios.js` defines synthetic fixtures, `src/agents.js` contains baseline and Ollama agents, `src/arena.js` manages the simulation and judging, `src/server.js` serves the local API, and `public/` contains the interface.
 
-## Next steps
+## Research and limits
 
-Before real telemetry could be supported, the data model must distinguish **detected**, **missed**, **missing data**, and **untested**. A check would need its evidence and source, detection and response results, fix owner, and retest status. Detection latency should be reported only where an alert was observed. These principles are informed by [offline purple-team checks](https://github.com/Masriyan/Claude-Code-CyberSecurity-Skill/blob/main/skills/22-purple-team/SKILL.md), [collaborative purple-team exercises](https://github.com/jassics/awesome-claude-security/blob/main/plugins/blue-team/skills/purple-team-exercise/SKILL.md), and [evidence-based Blue review](https://github.com/hummbl-io/agent-skills/blob/main/skills/blueteam/SKILL.md).
+[Research notes](docs/RESEARCH.md) records the supplied skill references, additional sources, measurement rules, and remaining gates. This version has no real alert feed or response workflow, so it does not report detection latency or response effectiveness.

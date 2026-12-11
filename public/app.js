@@ -31,7 +31,7 @@ function setNotice(message, type = '') {
 
 function setBusy(busy, label = 'Run exercise') {
   state.busy = busy;
-  $('page-status-text').textContent = busy ? 'Running' : state.currentRun ? 'Complete' : 'Ready';
+  $('page-status-text').textContent = busy ? 'Running' : state.currentRun ? state.currentRun.score.outcome === 'incomplete' ? 'Incomplete' : 'Complete' : 'Ready';
   $('run-button').disabled = busy;
   $('retest-button').disabled = busy;
   $('run-button').querySelector('span').textContent = busy ? 'Running…' : label;
@@ -44,7 +44,9 @@ function make(tag, className, text) {
   return node;
 }
 
-function outcomeLabel(value) { return { red: 'Red lead', blue: 'Blue lead', draw: 'Balanced' }[value] ?? 'Pending'; }
+function outcomeLabel(value) { return { red: 'Red lead', blue: 'Blue lead', draw: 'Balanced', incomplete: 'Incomplete' }[value] ?? 'Pending'; }
+function turnStatus(turn) { return turn.judgment.status ?? (turn.judgment.detected ? 'detected' : 'missed'); }
+function statusLabel(value) { return { detected: 'Detected', missed: 'Missed', missing_data: 'No data' }[value] ?? 'Unknown'; }
 
 function updateModelField() {
   $('model-field').hidden = $('red-mode').value !== 'ollama' && $('blue-mode').value !== 'ollama';
@@ -141,6 +143,7 @@ function clearRunView() {
   $('event-count').textContent = 'NO EVENTS';
   $('finding-count').textContent = '0 FINDINGS';
   $('graph-detail').hidden = true;
+  $('page-status').classList.remove('incomplete');
   $('page-status-text').textContent = 'Ready';
   $('notice').hidden = true;
   $('red-score').textContent = '—';
@@ -161,7 +164,7 @@ function graphNode(type, title, subtitle, x, y, index = null) {
   const wrapper = make('div', `graph-node-wrap ${type}-wrap`);
   wrapper.style.left = `${x - 80}px`;
   wrapper.style.top = `${y - 21}px`;
-  const node = make(index === null ? 'span' : 'button', `graph-node ${type}-node${type === 'blue' && title === 'Missed' ? ' missed' : ''}`);
+  const node = make(index === null ? 'span' : 'button', `graph-node ${type}-node${type === 'blue' && title === 'Missed' ? ' missed' : ''}${type === 'blue' && title === 'No telemetry' ? ' missing' : ''}`);
   if (index !== null) {
     node.type = 'button';
     node.dataset.index = String(index);
@@ -172,7 +175,7 @@ function graphNode(type, title, subtitle, x, y, index = null) {
     });
     wrapper.addEventListener('click', (event) => { if (event.target !== node) node.click(); });
   }
-  const symbol = type === 'red' ? index === null ? 'R' : String(index + 1) : type === 'blue' ? title === 'Detected' ? '✓' : title === 'Missed' ? '×' : 'B' : type === 'review' ? 'V' : 'S';
+  const symbol = type === 'red' ? index === null ? 'R' : String(index + 1) : type === 'blue' ? title === 'Detected' ? '✓' : title === 'Missed' ? '×' : title === 'No telemetry' ? '?' : 'B' : type === 'review' ? 'V' : 'S';
   node.textContent = symbol;
   const caption = make('span', 'graph-node-caption');
   caption.append(make('span', 'graph-node-type', type === 'red' ? `RED${index === null ? '' : ` / ${String(index + 1).padStart(2, '0')}`}` : type === 'blue' ? `BLUE${index === null ? '' : ` / ${String(index + 1).padStart(2, '0')}`}` : type === 'review' ? 'REVIEW' : 'SCENARIO'), make('span', 'graph-node-title', title));
@@ -228,14 +231,14 @@ function renderGraph(run) {
   line('M112 145 C170 145 170 64 228 64');
   run.turns.forEach((turn, index) => {
     const x = xs[index];
-    line(`M${x} 86 V168`, turn.judgment.detected ? '#6487b8' : '#a66880');
+    line(`M${x} 86 V168`, turnStatus(turn) === 'missing_data' ? '#8c849c' : turn.judgment.detected ? '#6487b8' : '#a66880');
     if (index < 3) line(`M${x + 22} 190 C${x + 92} 190 ${xs[index + 1] - 92} 64 ${xs[index + 1] - 22} 64`);
   });
   line('M812 190 C888 190 894 145 968 145');
   canvas.append(svg, graphNode('scenario', run.scenarioName, '', 90, 145));
   run.turns.forEach((turn, index) => {
     canvas.append(graphNode('red', turn.red.label, '', xs[index], 64, index));
-    canvas.append(graphNode('blue', turn.judgment.detected ? 'Detected' : 'Missed', '', xs[index], 190, index));
+    canvas.append(graphNode('blue', turnStatus(turn) === 'missing_data' ? 'No telemetry' : turn.judgment.detected ? 'Detected' : 'Missed', '', xs[index], 190, index));
   });
   canvas.append(graphNode('review', outcomeLabel(run.score.outcome), '', 990, 145));
 }
@@ -262,13 +265,15 @@ function renderTurn(index) {
   $('blue-step').textContent = `TURN ${turn.step}`;
   $('graph-detail-index').textContent = `TURN ${turn.step}`;
   $('graph-detail-title').textContent = turn.red.label;
-  $('graph-detail-result').textContent = turn.judgment.detected ? 'Detected by Blue' : 'Missed by Blue';
+  $('graph-detail-result').textContent = turnStatus(turn) === 'missing_data' ? 'Telemetry missing' : turn.judgment.detected ? 'Detected by Blue' : 'Missed by Blue';
   $('red-action').textContent = turn.red.label;
   $('red-reason').textContent = turn.red.reason;
-  $('blue-action').textContent = turn.blue.flaggedIds.length ? `${turn.blue.flaggedIds.length} event${turn.blue.flaggedIds.length === 1 ? '' : 's'} flagged` : 'No events flagged';
-  $('blue-reason').textContent = turn.blue.reason;
+  $('blue-action').textContent = turnStatus(turn) === 'missing_data' ? 'No telemetry available' : turn.blue.flaggedIds.length ? `${turn.blue.flaggedIds.length} event${turn.blue.flaggedIds.length === 1 ? '' : 's'} flagged` : 'No events flagged';
+  $('blue-reason').textContent = turnStatus(turn) === 'missing_data' ? 'The synthetic audit source produced no events.' : turn.blue.reason;
+  $('telemetry-source').textContent = turn.observation?.source ?? turn.events[0]?.source ?? '';
   const list = $('event-list');
   list.replaceChildren();
+  if (!turn.events.length) list.append(make('div', 'telemetry-empty', 'No events observed for this turn'));
   for (const event of turn.events) {
     const flagged = turn.blue.flaggedIds.includes(event.id);
     const isRed = event.id === turn.truth.redEventId;
@@ -288,52 +293,108 @@ function renderTurn(index) {
   }
 }
 
+function renderFindingDetail(finding, run) {
+  const detail = $('finding-detail');
+  detail.replaceChildren();
+  detail.hidden = !finding;
+  if (!finding) return;
+  const turn = run.turns[finding.step - 1];
+  const head = make('div', 'finding-detail-head');
+  const open = make('button', 'finding-open', 'Open turn ↗');
+  open.type = 'button';
+  open.addEventListener('click', () => { setView('execution'); renderTurn(finding.step - 1); });
+  head.append(make('strong', '', 'Evidence'), open);
+  const grid = make('div', 'finding-detail-grid');
+  const fields = [
+    ['Status', finding.type === 'miss' ? 'Missed' : finding.type === 'missing_data' ? 'No data' : 'False positive'],
+    ['Source', finding.source ?? 'Synthetic fixture'],
+    ['Observed', `${turn.observation?.observedEvents ?? turn.events.length} / ${turn.observation?.expectedEvents ?? turn.events.length} events`],
+    ['Event ID', finding.eventId ?? 'No event observed'],
+    ['Cues', finding.cues.length ? finding.cues.join(' · ') : 'Unavailable']
+  ];
+  for (const [label, value] of fields) {
+    const item = make('div', 'finding-detail-item');
+    item.append(make('span', '', label), make('strong', '', value));
+    grid.append(item);
+  }
+  detail.append(head, grid);
+}
+
 function renderFindings(run) {
   const list = $('findings-list');
   list.replaceChildren();
   if (!run?.findings.length) {
     list.append(make('p', 'table-empty', run ? 'No gaps found' : 'No findings yet'));
+    renderFindingDetail(null, run);
     return;
   }
-  for (const finding of run.findings) {
+  for (const [index, finding] of run.findings.entries()) {
     const row = make('button', 'finding-row');
     row.type = 'button';
+    row.classList.toggle('active', index === 0);
     row.append(
       make('span', 'finding-step', String(finding.step).padStart(2, '0')),
       make('strong', 'finding-title', finding.title),
-      make('span', 'finding-cues', finding.cues.join(' · ')),
-      make('span', `finding-type${finding.type === 'false_positive' ? ' false' : ''}`, finding.type === 'miss' ? 'MISS' : 'FALSE POSITIVE')
+      make('span', 'finding-cues', finding.cues.length ? finding.cues.join(' · ') : finding.source),
+      make('span', `finding-type${finding.type === 'false_positive' ? ' false' : ''}${finding.type === 'missing_data' ? ' missing' : ''}`, finding.type === 'miss' ? 'MISS' : finding.type === 'missing_data' ? 'NO DATA' : 'FALSE POSITIVE')
     );
-    row.addEventListener('click', () => { setView('execution'); renderTurn(finding.step - 1); });
+    row.addEventListener('click', () => {
+      for (const other of list.children) other.classList.remove('active');
+      row.classList.add('active');
+      renderFindingDetail(finding, run);
+    });
     list.append(row);
   }
+  renderFindingDetail(run.findings[0], run);
 }
 
 function signedDelta(value) { return `${value > 0 ? '+' : ''}${value}`; }
 
-function renderComparison(run) {
+async function renderComparison(run) {
   const container = $('compare-content');
   container.replaceChildren();
   if (!run?.retestOf) {
     container.append(make('p', '', 'No retest yet'));
     return;
   }
-  const previous = state.runs.find((item) => item.id === run.retestOf);
-  if (!previous) {
-    container.append(make('p', '', 'Previous run unavailable'));
-    return;
+  container.append(make('p', 'compare-loading', 'Loading comparison…'));
+  try {
+    const { run: previous } = await api(`/api/runs/${run.retestOf}`);
+    if (state.currentRun?.id !== run.id) return;
+    container.replaceChildren();
+    const sameInputs = JSON.stringify(previous.redPlan) === JSON.stringify(run.redPlan) &&
+      JSON.stringify(previous.turns.map((turn) => turn.events)) === JSON.stringify(run.turns.map((turn) => turn.events));
+    container.append(make('span', `compare-fixed${sameInputs ? '' : ' changed'}`, sameInputs ? 'FIXED RED PLAN + TELEMETRY' : 'INPUTS DIFFER'));
+    const stats = make('div', 'compare-stats');
+    for (const [title, oldValue, newValue] of [
+      ['Testable', previous.score.testable ?? 4, run.score.testable ?? 4],
+      ['Detected', previous.score.hits, run.score.hits],
+      ['False positives', previous.score.falsePositives, run.score.falsePositives],
+      ['Blue score', previous.score.blueScore, run.score.blueScore]
+    ]) {
+      const item = make('div');
+      const before = oldValue ?? '—';
+      const after = newValue ?? '—';
+      const delta = Number.isFinite(oldValue) && Number.isFinite(newValue) ? ` (${signedDelta(newValue - oldValue)})` : '';
+      item.append(make('span', '', title), make('strong', '', String(after)), make('em', '', `${before} → ${after}${delta}`));
+      stats.append(item);
+    }
+    container.append(stats);
+    const matrix = make('div', 'compare-matrix');
+    const head = make('div', 'compare-row compare-head');
+    head.append(make('span', '', 'TURN'), make('span', '', 'BEFORE'), make('span', '', 'AFTER'));
+    matrix.append(head);
+    run.turns.forEach((turn, index) => {
+      const row = make('div', 'compare-row');
+      row.append(make('span', '', String(turn.step).padStart(2, '0')),
+        make('span', '', statusLabel(turnStatus(previous.turns[index]))),
+        make('span', '', statusLabel(turnStatus(turn))));
+      matrix.append(row);
+    });
+    container.append(matrix);
+  } catch {
+    if (state.currentRun?.id === run.id) container.replaceChildren(make('p', '', 'Comparison unavailable'));
   }
-  const stats = make('div', 'compare-stats');
-  for (const [title, oldValue, newValue] of [
-    ['Detected', previous.score.hits, run.score.hits],
-    ['False positives', previous.score.falsePositives, run.score.falsePositives],
-    ['Blue score', previous.score.blueScore, run.score.blueScore]
-  ]) {
-    const item = make('div');
-    item.append(make('span', '', title), make('strong', '', String(newValue)), make('em', '', `${oldValue} → ${newValue} (${signedDelta(newValue - oldValue)})`));
-    stats.append(item);
-  }
-  container.append(stats);
 }
 
 function renderHistory() {
@@ -351,7 +412,7 @@ function renderHistory() {
     button.append(
       make('span', 'history-title', `${run.scenarioName}${run.retestOf ? ' · Retest' : ''}`),
       make('span', 'history-date', new Date(run.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })),
-      make('span', 'history-detection', `${run.score.hits}/4 detected`),
+      make('span', 'history-detection', `${run.score.hits}/${run.score.testable ?? 4} detected`),
       make('span', 'history-result', outcomeLabel(run.score.outcome))
     );
     button.addEventListener('click', async () => {
@@ -418,7 +479,8 @@ function renderRun(run) {
   $('event-count').textContent = `${run.turns.reduce((total, turn) => total + turn.events.length, 0)} EVENTS`;
   $('finding-count').textContent = `${run.findings.length} FINDING${run.findings.length === 1 ? '' : 'S'}`;
   $('graph-detail').hidden = false;
-  $('page-status-text').textContent = 'Complete';
+  $('page-status-text').textContent = run.score.outcome === 'incomplete' ? 'Incomplete' : 'Complete';
+  $('page-status').classList.toggle('incomplete', run.score.outcome === 'incomplete');
   $('scenario').value = run.scenarioId;
   updateSidebarScenario();
   $('seed').value = run.seed;
@@ -427,8 +489,8 @@ function renderRun(run) {
   for (const id of ['scenario', 'red-mode', 'blue-mode']) $(id).syncControl?.();
   if (run.model) $('model').value = run.model;
   updateModelField();
-  $('red-score').textContent = `${run.score.redScore}`;
-  $('blue-score').textContent = `${run.score.blueScore}`;
+  $('red-score').textContent = run.score.redScore ?? '—';
+  $('blue-score').textContent = run.score.blueScore ?? '—';
   $('outcome').textContent = outcomeLabel(run.score.outcome);
   $('arena-empty').hidden = true;
   $('arena-grid').hidden = false;
@@ -438,7 +500,7 @@ function renderRun(run) {
   const nav = $('turn-nav');
   nav.replaceChildren();
   run.turns.forEach((turn, index) => {
-    const button = make('button', '', `Turn ${turn.step} ${turn.judgment.detected ? '✓' : '·'}`);
+    const button = make('button', '', `Turn ${turn.step} ${turnStatus(turn) === 'missing_data' ? '?' : turn.judgment.detected ? '✓' : '·'}`);
     button.type = 'button';
     button.dataset.index = String(index);
     button.addEventListener('click', () => renderTurn(index));
@@ -447,8 +509,8 @@ function renderRun(run) {
   renderGraph(run);
   renderTurn(0);
   renderFindings(run);
-  renderComparison(run);
-  setNotice(`Run complete · ${run.score.hits}/4 detected · ${run.score.falsePositives} false positives`, 'success');
+  void renderComparison(run);
+  setNotice(`Run complete · ${run.score.hits}/${run.score.testable ?? 4} detected${run.score.missingData ? ` · ${run.score.missingData} missing turn${run.score.missingData === 1 ? '' : 's'}` : ''} · ${run.score.falsePositives} false positives`, 'success');
 }
 
 async function refreshRuns() {

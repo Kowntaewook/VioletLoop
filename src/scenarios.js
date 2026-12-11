@@ -6,6 +6,7 @@ export const scenarios = [
     name: 'Identity access',
     subtitle: 'Authentication and privilege events.',
     surface: 'Identity',
+    source: 'Identity audit log',
     objective: 'Detect unusual access to protected data',
     threshold: 5,
     redActions: [
@@ -27,6 +28,7 @@ export const scenarios = [
     name: 'Endpoint activity',
     subtitle: 'Endpoint activity and policy changes.',
     surface: 'Endpoint',
+    source: 'Endpoint activity log',
     objective: 'Detect unusual activity on a protected endpoint',
     threshold: 5,
     redActions: [
@@ -48,6 +50,7 @@ export const scenarios = [
     name: 'Cloud activity',
     subtitle: 'Cloud resource access and configuration changes.',
     surface: 'Cloud',
+    source: 'Cloud audit log',
     objective: 'Detect unusual changes to a sensitive resource',
     threshold: 5,
     redActions: [
@@ -63,13 +66,44 @@ export const scenarios = [
       { activity: 'Approved permission review', cues: ['permission change', 'routine task'], subject: 'operator-01' },
       { activity: 'Service status check', cues: [], subject: 'service-05' }
     ]
+  },
+  {
+    id: 'saas',
+    name: 'SaaS sharing',
+    subtitle: 'Account, sharing, and admin audit events.',
+    surface: 'SaaS',
+    source: 'SaaS audit log',
+    objective: 'Review unusual sharing and administration in a fictional workspace',
+    threshold: 5,
+    redActions: [
+      { id: 'new_session', label: 'New session context', activity: 'Account session began from an unfamiliar context', cues: ['new session'], impact: 1, exposure: 1 },
+      { id: 'after_hours', label: 'After-hours access', activity: 'Workspace accessed outside normal hours', cues: ['off hours'], impact: 1, exposure: 1 },
+      { id: 'new_share', label: 'External sharing change', activity: 'A protected document sharing setting changed', cues: ['external share', 'protected document'], impact: 2, exposure: 2 },
+      { id: 'admin_change', label: 'Admin setting change', activity: 'Workspace admin setting changed', cues: ['admin setting', 'rare action'], impact: 2, exposure: 2 },
+      { id: 'read_spike', label: 'Document access spike', activity: 'Protected documents accessed in a short period', cues: ['high frequency', 'protected document', 'rare action'], impact: 3, exposure: 3 }
+    ],
+    background: [
+      { activity: 'Approved external collaboration', cues: ['external share', 'routine task'], subject: 'member-12' },
+      { activity: 'Routine document review', cues: [], subject: 'member-04' },
+      { activity: 'Scheduled admin check', cues: ['admin setting', 'routine task'], subject: 'admin-03' },
+      { activity: 'Normal sign-in', cues: [], subject: 'member-11' }
+    ]
   }
 ];
+
+scenarios.push({
+  ...scenarios[0],
+  id: 'telemetry-gap',
+  name: 'Telemetry gap',
+  subtitle: 'A synthetic identity audit source is unavailable for one turn.',
+  objective: 'Separate missing telemetry from a missed detection',
+  missingSteps: [2]
+});
 
 export function getScenario(id) {
   return scenarios.find((scenario) => scenario.id === id);
 }
 
 export function publicScenarios() {
-  return scenarios.map(({ id, name, subtitle, surface, objective }) => ({ id, name, subtitle, surface, objective }));
+  return scenarios.map(({ id, name, subtitle, surface, source, objective }) => ({ id, name, subtitle, surface, source, objective }));
 }

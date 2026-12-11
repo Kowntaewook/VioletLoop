@@ -13,7 +13,7 @@ test('local API saves a round and serves its retest', async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
     const scenarios = await (await fetch(`${base}/api/scenarios`)).json();
-    assert.equal(scenarios.scenarios.length, 3);
+    assert.equal(scenarios.scenarios.length, 5);
     const created = await fetch(`${base}/api/runs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scenarioId: 'cloud', seed: 12 }) });
     assert.equal(created.status, 201);
     const { run } = await created.json();

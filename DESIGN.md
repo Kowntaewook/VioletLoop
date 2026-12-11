@@ -4,7 +4,7 @@
 
 A compact, dark exercise workbench. ARTEX informs the navigation rail, sticky task header, real content tabs, and dense evidence rows. Purple identifies the brand, primary action, and selected state. VioletLoop uses its own markup, styles, and interwoven V mark. The graph connects synthetic Red actions to Blue decisions with circular nodes and lets a user open the corresponding turn.
 
-Execution starts with exercise controls and results, then the event stream and a graph dock. Graph, Findings, and Runs are separate views. There is no marketing hero or explanatory copy beneath form controls and headings.
+Execution starts with exercise controls and results, then the event stream and a graph dock. Graph, Findings, and Runs are separate views. Evidence rows name their synthetic source; missing telemetry uses an amber status and is never shown as a Blue miss. There is no marketing hero or explanatory copy beneath form controls and headings.
 
 ## Tokens
 

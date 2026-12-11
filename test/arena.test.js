@@ -29,3 +29,46 @@ test('invalid actions and mismatched replay conditions are rejected', async () =
   const run = await runEpisode({ scenarioId: 'identity', seed: 17 });
   await assert.rejects(runEpisode({ scenarioId: 'identity', seed: 18, previousRun: run }), /Retest conditions/);
 });
+
+test('missing synthetic telemetry is excluded from detection coverage and preserved in retest', async () => {
+  const original = await runEpisode({ scenarioId: 'telemetry-gap', seed: 2408 });
+  const gap = original.turns[1];
+  assert.equal(gap.events.length, 0);
+  assert.equal(gap.observation.source, 'Identity audit log');
+  assert.equal(gap.judgment.status, 'missing_data');
+  assert.equal(gap.judgment.detected, false);
+  assert.equal(gap.blue.meta.mode, 'not_evaluated');
+  assert.equal(original.score.testable, 3);
+  assert.equal(original.score.missingData, 1);
+  assert.equal(original.score.hits + original.score.misses, 3);
+  assert.equal(original.score.outcome, 'incomplete');
+  assert.ok(original.findings.some((finding) => finding.type === 'missing_data' && finding.step === 2));
+  const replay = await runEpisode({ scenarioId: 'telemetry-gap', seed: 2408, previousRun: original, retestOf: original.id });
+  assert.deepEqual(replay.turns.map((turn) => turn.events), original.turns.map((turn) => turn.events));
+  assert.equal(replay.score.missingData, 1);
+});
+
+test('SaaS scenario uses its own synthetic audit source', async () => {
+  const run = await runEpisode({ scenarioId: 'saas', seed: 14 });
+  assert.equal(run.turns.length, 4);
+  assert.ok(run.turns.flatMap((turn) => turn.events).every((event) => event.source === 'SaaS audit log'));
+});
+
+test('visible event identifiers and ordering do not encode ground truth', async () => {
+  const positions = new Set();
+  const timePositions = new Set();
+  for (let seed = 0; seed < 24; seed++) {
+    const run = await runEpisode({ scenarioId: 'identity', seed });
+    for (const turn of run.turns) {
+      const redIndex = turn.events.findIndex((event) => event.id === turn.truth.redEventId);
+      positions.add(redIndex);
+      timePositions.add(turn.events.find((event) => event.id === turn.truth.redEventId).time < turn.events.find((event) => event.id === turn.truth.normalEventId).time);
+      assert.ok(turn.events.every((event) => !/-[ab]$/.test(event.id)));
+    }
+  }
+  assert.deepEqual([...positions].sort(), [0, 1]);
+  assert.deepEqual([...timePositions].sort(), [false, true]);
+  const first = await runEpisode({ scenarioId: 'identity', seed: 2408 });
+  const second = await runEpisode({ scenarioId: 'identity', seed: 2408 });
+  assert.deepEqual(first.turns.map((turn) => turn.events), second.turns.map((turn) => turn.events));
+});
