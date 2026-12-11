@@ -14,6 +14,67 @@ test('a round records four decisions and scores against hidden truth', async () 
   }
 });
 
+test('a user brief changes the exercise action pool and is frozen for retest', async () => {
+  const identity = await runEpisode({
+    scenarioId: 'custom', objective: 'Detect unusual account sign-ins and privilege changes',
+    environment: 'A fictional identity service with SSO and authentication audit events', seed: 2408
+  });
+  const cloud = await runEpisode({
+    scenarioId: 'custom', objective: 'Detect cloud resource permission changes',
+    environment: 'A fictional AWS cloud environment with resource audit events', seed: 2408
+  });
+  assert.equal(identity.scenarioId, 'custom');
+  assert.equal(identity.exercise.environment, 'A fictional identity service with SSO and authentication audit events');
+  assert.ok(identity.exercise.redActions.every((action) => action.id.startsWith('identity.')));
+  assert.ok(cloud.exercise.redActions.every((action) => action.id.startsWith('cloud.')));
+  assert.notDeepEqual(identity.exercise.redActions.map((action) => action.id), cloud.exercise.redActions.map((action) => action.id));
+  assert.equal(identity.turns.length, 4);
+  assert.ok(identity.turns.every((turn) => turn.events.every((event) => event.source === turn.observation.source)));
+
+  const replay = await runEpisode({ scenarioId: 'custom', seed: 2408, previousRun: identity, retestOf: identity.id });
+  assert.deepEqual(replay.exercise, identity.exercise);
+  assert.deepEqual(replay.redPlan, identity.redPlan);
+  assert.deepEqual(replay.turns.map((turn) => turn.events), identity.turns.map((turn) => turn.events));
+});
+
+test('a custom exercise requires a bounded objective and environment', async () => {
+  await assert.rejects(runEpisode({ scenarioId: 'custom', objective: 'short', environment: 'Fictional identity lab', seed: 1 }), /Objective/);
+  await assert.rejects(runEpisode({ scenarioId: 'custom', objective: 'Review access decisions', environment: 'short', seed: 1 }), /Environment/);
+  await assert.rejects(runEpisode({ scenarioId: 'custom',
+    objective: 'Detect abnormal PLC command sequences',
+    environment: 'A fictional industrial control network with sensors and actuators', seed: 1
+  }), /No supported synthetic surface/);
+});
+
+test('custom Red AI receives the brief while Blue AI receives only visible events', async () => {
+  const requests = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, options) => {
+    const request = JSON.parse(options.body);
+    const prompt = JSON.parse(request.messages[1].content);
+    requests.push(prompt);
+    const decision = prompt.allowed
+      ? { actionId: prompt.allowed[0].id, reason: 'Selected an abstract action for this brief.' }
+      : { flaggedIds: [], reason: 'No visible event selected.' };
+    return Response.json({ message: { content: JSON.stringify(decision) } });
+  };
+  try {
+    const run = await runEpisode({
+      scenarioId: 'custom', objective: 'Review unusual access to protected documents',
+      environment: 'A fictional workspace with sign-ins and document audit events',
+      seed: 17, redMode: 'ollama', blueMode: 'ollama', model: 'local-model'
+    });
+    assert.equal(run.turns.length, 4);
+    assert.ok(run.turns.every((turn) => turn.red.meta.mode === 'ollama' && turn.blue.meta.mode === 'ollama'));
+    assert.equal(requests.filter((prompt) => prompt.allowed).length, 4);
+    assert.equal(requests.filter((prompt) => prompt.events).length, 4);
+    assert.ok(requests.filter((prompt) => prompt.allowed).every((prompt) => prompt.environment === run.exercise.environment));
+    assert.ok(requests.filter((prompt) => prompt.events).every((prompt) => !('objective' in prompt) && !('environment' in prompt) && !('truth' in prompt)));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('retest keeps Red plan and telemetry fixed while reviewing missed cues', async () => {
   const original = await runEpisode({ scenarioId: 'endpoint', seed: 8302 });
   const retest = await runEpisode({ scenarioId: 'endpoint', seed: 8302, previousRun: original, retestOf: original.id });

@@ -29,7 +29,7 @@ function setNotice(message, type = '') {
   $('notice').className = `notice ${type}`.trim();
 }
 
-function setBusy(busy, label = 'Run exercise') {
+function setBusy(busy, label = 'Start simulation') {
   state.busy = busy;
   $('page-status-text').textContent = busy ? 'Running' : state.currentRun ? state.currentRun.score.outcome === 'incomplete' ? 'Incomplete' : 'Complete' : 'Ready';
   $('run-button').disabled = busy;
@@ -138,7 +138,7 @@ function enhanceSelect(id) {
 
 function clearRunView() {
   state.currentRun = null;
-  $('page-title').textContent = 'Exercise arena';
+  $('page-title').textContent = 'New exercise';
   $('run-identifier').textContent = 'NEW RUN';
   $('event-count').textContent = 'NO EVENTS';
   $('finding-count').textContent = '0 FINDINGS';
@@ -178,7 +178,7 @@ function graphNode(type, title, subtitle, x, y, index = null) {
   const symbol = type === 'red' ? index === null ? 'R' : String(index + 1) : type === 'blue' ? title === 'Detected' ? '✓' : title === 'Missed' ? '×' : title === 'No telemetry' ? '?' : 'B' : type === 'review' ? 'V' : 'S';
   node.textContent = symbol;
   const caption = make('span', 'graph-node-caption');
-  caption.append(make('span', 'graph-node-type', type === 'red' ? `RED${index === null ? '' : ` / ${String(index + 1).padStart(2, '0')}`}` : type === 'blue' ? `BLUE${index === null ? '' : ` / ${String(index + 1).padStart(2, '0')}`}` : type === 'review' ? 'REVIEW' : 'SCENARIO'), make('span', 'graph-node-title', title));
+  caption.append(make('span', 'graph-node-type', type === 'red' ? `RED${index === null ? '' : ` / ${String(index + 1).padStart(2, '0')}`}` : type === 'blue' ? `BLUE${index === null ? '' : ` / ${String(index + 1).padStart(2, '0')}`}` : type === 'review' ? 'REVIEW' : 'BRIEF'), make('span', 'graph-node-title', title));
   wrapper.append(node, caption);
   return wrapper;
 }
@@ -221,7 +221,7 @@ function renderGraph(run) {
   if (!run) {
     for (const x of [110, 390, 670]) line(`M${x + 22} 145 H${x + 258}`);
     canvas.append(svg,
-      graphNode('scenario', 'Scenario', '', 110, 145),
+      graphNode('scenario', 'Brief', '', 110, 145),
       graphNode('red', 'Red action', '', 390, 145),
       graphNode('blue', 'Blue review', '', 670, 145),
       graphNode('review', 'Judgment', '', 950, 145));
@@ -432,26 +432,17 @@ function renderHistory() {
 function renderSidebarScenarios() {
   const container = $('scenario-shortcuts');
   container.replaceChildren();
-  for (const scenario of state.scenarios) {
+  for (const scenario of state.scenarios.filter((item) => item.id !== 'telemetry-gap')) {
     const button = make('button', 'sidebar-item', scenario.name);
     button.type = 'button';
-    button.dataset.scenario = scenario.id;
     button.addEventListener('click', () => {
-      if ($('scenario').value !== scenario.id) {
-        $('scenario').value = scenario.id;
-        $('scenario').dispatchEvent(new Event('change', { bubbles: true }));
-      }
+      $('objective').value = scenario.objective;
+      $('environment').value = `${scenario.subtitle} Synthetic source: ${scenario.source}.`;
+      clearRunView();
       setView('execution');
       $('setup-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     container.append(button);
-  }
-  updateSidebarScenario();
-}
-
-function updateSidebarScenario() {
-  for (const button of $('scenario-shortcuts').children) {
-    button.classList.toggle('active', button.dataset.scenario === $('scenario').value);
   }
 }
 
@@ -486,12 +477,13 @@ function renderRun(run) {
   $('graph-detail').hidden = false;
   $('page-status-text').textContent = run.score.outcome === 'incomplete' ? 'Incomplete' : 'Complete';
   $('page-status').classList.toggle('incomplete', run.score.outcome === 'incomplete');
-  $('scenario').value = run.scenarioId;
-  updateSidebarScenario();
+  const example = state.scenarios.find((item) => item.id === run.scenarioId);
+  $('objective').value = run.exercise?.objective ?? example?.objective ?? run.scenarioName;
+  $('environment').value = run.exercise?.environment ?? `${example?.subtitle ?? 'Synthetic exercise.'} Synthetic source: ${example?.source ?? 'Audit events'}.`;
   $('seed').value = run.seed;
   $('red-mode').value = run.redMode;
   $('blue-mode').value = run.blueMode;
-  for (const id of ['scenario', 'red-mode', 'blue-mode']) $(id).syncControl?.();
+  for (const id of ['red-mode', 'blue-mode']) $(id).syncControl?.();
   const configuredModel = run.agentModels?.blue ?? run.agentModels?.red ?? run.model;
   if (configuredModel) $('model').value = configuredModel;
   updateModelField();
@@ -528,7 +520,9 @@ async function createRun(event) {
   event.preventDefault();
   if (state.busy) return;
   const body = {
-    scenarioId: $('scenario').value,
+    scenarioId: 'custom',
+    objective: $('objective').value,
+    environment: $('environment').value,
     seed: Number($('seed').value),
     redMode: $('red-mode').value,
     blueMode: $('blue-mode').value,
@@ -586,6 +580,8 @@ async function init() {
   $('run-form').addEventListener('submit', createRun);
   $('new-exercise').addEventListener('click', () => {
     clearRunView();
+    $('objective').value = '';
+    $('environment').value = '';
     setView('execution');
     $('setup-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
@@ -593,13 +589,11 @@ async function init() {
   $('download-button').addEventListener('click', download);
   $('red-mode').addEventListener('change', updateModelField);
   $('blue-mode').addEventListener('change', updateModelField);
-  $('scenario').addEventListener('change', () => { updateSidebarScenario(); clearRunView(); });
   try {
     const [{ scenarios }, { runs }] = await Promise.all([api('/api/scenarios'), api('/api/runs')]);
     state.scenarios = scenarios;
     state.runs = runs;
-    for (const scenario of scenarios) $('scenario').append(new Option(scenario.name, scenario.id));
-    for (const id of ['scenario', 'red-mode', 'blue-mode']) enhanceSelect(id);
+    for (const id of ['red-mode', 'blue-mode']) enhanceSelect(id);
     renderSidebarScenarios();
     renderHistory();
     if (runs.length) {

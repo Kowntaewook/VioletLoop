@@ -2,12 +2,12 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;min-width:320px}
-button,input,select{font:inherit}
+button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{cursor:wait;opacity:.6}
 a{color:inherit}
 [hidden]{display:none!important}
-a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 .skip-link{position:absolute;top:-50px;left:10px;z-index:20;background:#fff;border:1px solid var(--purple);padding:8px 12px}
 .skip-link:focus{top:10px}
 .app-shell{display:grid;grid-template-columns:192px minmax(0,1fr);min-height:100vh}
@@ -543,4 +543,15 @@ body[data-view="runs"] .control-panel,body[data-view="runs"] .notice,body[data-v
 .decision-log .role-reason{margin-top:9px}
 #setup-heading,#arena-heading{scroll-margin-top:100px}
 @media(max-width:700px){.nav-action{width:auto;padding:0 10px;font-size:11px}.setup-grid.has-model>.field-group:first-child,.setup-grid.has-model .model-field{grid-column:1/-1}.setup-grid.has-model .seed-field{grid-column:1}.setup-grid.has-model .primary-button{grid-column:2}.graph-detail-titlebar{flex-wrap:wrap}.graph-detail-titlebar>span:last-child{margin-left:0}.graph-detail-evidence{grid-template-columns:repeat(2,minmax(0,1fr))}.graph-detail-evidence>div:nth-child(2){border-right:0}.graph-detail-evidence>div:nth-child(-n+2){border-bottom:1px solid #34343e}}
+/* User-defined brief above independent agent controls. */
+.control-panel .brief-grid{display:block}
+.brief-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.brief-fields .field-group{min-width:0}
+.field-group textarea{width:100%;min-height:62px;resize:vertical;display:block;padding:9px 10px;border:1px solid #41414c;border-radius:3px;background:#24252c;color:#eceaf0;font-size:12px;line-height:1.45}
+.field-group textarea:hover{border-color:#8063b5}
+.field-group textarea:focus{border-color:#a87bf1;box-shadow:0 0 0 2px #4b3474;outline:none}
+.config-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 85px 155px;align-items:end;gap:11px}
+.brief-grid.has-model .config-fields{grid-template-columns:repeat(3,minmax(0,1fr)) 85px 155px}
+.config-fields .primary-button{grid-column:auto;height:34px}
+@media(max-width:700px){.brief-fields{grid-template-columns:1fr}.config-fields,.brief-grid.has-model .config-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.brief-grid.has-model .model-field{grid-column:1/-1}.config-fields .primary-button{grid-column:2}}
 @media(max-width:360px){.turn-nav button{white-space:nowrap;font-size:10px;padding:0 4px}.event-table-head{display:none}.event-card,.event-card.flagged{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:start;gap:8px}.event-meta{grid-column:1;grid-row:1;flex-direction:row;gap:7px;flex-wrap:wrap}.event-main{grid-column:1/-1;grid-row:2}.event-class{grid-column:2;grid-row:1;flex-direction:row;align-items:center;gap:4px}}

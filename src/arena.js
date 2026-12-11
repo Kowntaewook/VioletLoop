@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createBaselineAgent, createOllamaAgent } from './agents.js';
+import { createBriefExercise } from './brief.js';
 import { getScenario } from './scenarios.js';
 
 const TURNS = 4;
@@ -16,8 +17,11 @@ function randomFromSeed(seed) {
 
 function makeEvents(scenario, action, step, seed) {
   const random = randomFromSeed(seed + step * 101);
-  const routine = scenario.background[Math.floor(random() * scenario.background.length)];
-  const redSubject = scenario.background[Math.floor(random() * scenario.background.length)].subject;
+  const background = action.background ?? scenario.background;
+  const surface = action.surface ?? scenario.surface;
+  const source = action.source ?? scenario.source;
+  const routine = background[Math.floor(random() * background.length)];
+  const redSubject = background[Math.floor(random() * background.length)].subject;
   const ids = [0, 1].map(() => `e${step}-${Math.floor(random() * 0x100000000).toString(16).padStart(8, '0')}`);
   while (ids[0] === ids[1]) ids[1] = `e${step}-${Math.floor(random() * 0x100000000).toString(16).padStart(8, '0')}`;
   if (random() < 0.5) ids.reverse();
@@ -26,14 +30,14 @@ function makeEvents(scenario, action, step, seed) {
   const redTime = step * 3 - (redFirst ? 2 : 1);
   const normalTime = step * 3 - (redFirst ? 1 : 2);
   const events = [
-    { id: redEventId, step, time: `T+${String(redTime).padStart(2, '0')}:00`, subject: redSubject, surface: scenario.surface, source: scenario.source, activity: action.activity, cues: [...action.cues] },
-    { id: normalEventId, step, time: `T+${String(normalTime).padStart(2, '0')}:00`, subject: routine.subject, surface: scenario.surface, source: scenario.source, activity: routine.activity, cues: [...routine.cues] }
+    { id: redEventId, step, time: `T+${String(redTime).padStart(2, '0')}:00`, subject: redSubject, surface, source, activity: action.activity, cues: [...action.cues] },
+    { id: normalEventId, step, time: `T+${String(normalTime).padStart(2, '0')}:00`, subject: routine.subject, surface, source, activity: routine.activity, cues: [...routine.cues] }
   ];
   if (random() < 0.5) events.reverse();
   const missing = scenario.missingSteps?.includes(step) ?? false;
   return {
     events: missing ? [] : events,
-    observation: { source: scenario.source, expectedEvents: 2, observedEvents: missing ? 0 : 2, status: missing ? 'missing_data' : 'observed' },
+    observation: { source, expectedEvents: 2, observedEvents: missing ? 0 : 2, status: missing ? 'missing_data' : 'observed' },
     truth: { redEventId, normalEventId, actionId: action.id, impact: action.impact }
   };
 }
@@ -66,12 +70,14 @@ function buildFindings(turns) {
   });
 }
 
-export async function runEpisode({ scenarioId, seed, redMode = 'baseline', blueMode = 'baseline', model = '', retestOf = null, previousRun = null } = {}) {
-  const scenario = getScenario(scenarioId);
+export async function runEpisode({ scenarioId, objective, environment, seed, redMode = 'baseline', blueMode = 'baseline', model = '', retestOf = null, previousRun = null } = {}) {
+  const resolvedId = scenarioId ?? (objective || environment ? 'custom' : undefined);
+  const scenario = previousRun?.exercise ?? (resolvedId === 'custom'
+    ? createBriefExercise({ objective, environment }) : getScenario(resolvedId));
   if (!scenario) throw new Error('Scenario not found.');
   if (!Number.isInteger(seed) || seed < 0 || seed > 999999) throw new Error('Seed must be an integer from 0 to 999999.');
   if (!['baseline', 'ollama'].includes(redMode) || !['baseline', 'ollama'].includes(blueMode)) throw new Error('Invalid agent mode.');
-  if (previousRun && (previousRun.scenarioId !== scenarioId || previousRun.seed !== seed)) throw new Error('Retest conditions differ from the previous run.');
+  if (previousRun && (previousRun.scenarioId !== resolvedId || previousRun.seed !== seed)) throw new Error('Retest conditions differ from the previous run.');
 
   const red = previousRun ? null : (redMode === 'ollama' ? createOllamaAgent(model) : createBaselineAgent());
   const blue = blueMode === 'ollama' ? createOllamaAgent(model) : createBaselineAgent();
@@ -113,7 +119,7 @@ export async function runEpisode({ scenarioId, seed, redMode = 'baseline', blueM
         events: structuredClone(previousTurn.events),
         truth: structuredClone(previousTurn.truth),
         observation: structuredClone(previousTurn.observation ?? {
-          source: scenario.source, expectedEvents: previousTurn.events.length,
+          source: action.source ?? scenario.source, expectedEvents: previousTurn.events.length,
           observedEvents: previousTurn.events.length, status: 'observed'
         })
       };
@@ -144,7 +150,8 @@ export async function runEpisode({ scenarioId, seed, redMode = 'baseline', blueM
   const score = scoreEpisode(scenario, turns);
   const findings = buildFindings(turns);
   return {
-    schemaVersion: 2, id: randomUUID(), createdAt: new Date().toISOString(), scenarioId, scenarioName: scenario.name,
+    schemaVersion: 3, id: randomUUID(), createdAt: new Date().toISOString(), scenarioId: resolvedId, scenarioName: scenario.name,
+    exercise: structuredClone(scenario),
     seed, redMode, blueMode, model: agentModels.red && agentModels.blue && agentModels.red !== agentModels.blue
       ? null : agentModels.blue ?? agentModels.red,
     agentModels,
