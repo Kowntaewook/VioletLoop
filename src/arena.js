@@ -73,8 +73,15 @@ export async function runEpisode({ scenarioId, seed, redMode = 'baseline', blueM
   if (!['baseline', 'ollama'].includes(redMode) || !['baseline', 'ollama'].includes(blueMode)) throw new Error('Invalid agent mode.');
   if (previousRun && (previousRun.scenarioId !== scenarioId || previousRun.seed !== seed)) throw new Error('Retest conditions differ from the previous run.');
 
-  const red = redMode === 'ollama' ? createOllamaAgent(model) : createBaselineAgent();
+  const red = previousRun ? null : (redMode === 'ollama' ? createOllamaAgent(model) : createBaselineAgent());
   const blue = blueMode === 'ollama' ? createOllamaAgent(model) : createBaselineAgent();
+  const replayedRedModel = previousRun?.agentModels?.red
+    ?? previousRun?.turns?.find((turn) => turn.red?.meta?.model)?.red.meta.model
+    ?? previousRun?.model ?? null;
+  const agentModels = {
+    red: redMode === 'ollama' ? (previousRun ? replayedRedModel : model) : null,
+    blue: blueMode === 'ollama' ? model : null
+  };
   const learnedCues = previousRun ? [...new Set(previousRun.findings.filter((finding) => finding.type === 'miss').flatMap((finding) => finding.cues))] : [];
   const previousPlan = previousRun?.redPlan ?? [];
   const chosen = new Set();
@@ -138,7 +145,9 @@ export async function runEpisode({ scenarioId, seed, redMode = 'baseline', blueM
   const findings = buildFindings(turns);
   return {
     schemaVersion: 2, id: randomUUID(), createdAt: new Date().toISOString(), scenarioId, scenarioName: scenario.name,
-    seed, redMode, blueMode, model: redMode === 'ollama' || blueMode === 'ollama' ? model : null,
+    seed, redMode, blueMode, model: agentModels.red && agentModels.blue && agentModels.red !== agentModels.blue
+      ? null : agentModels.blue ?? agentModels.red,
+    agentModels,
     retestOf, learnedCues, redPlan, turns, score, findings
   };
 }

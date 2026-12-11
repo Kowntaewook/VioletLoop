@@ -487,7 +487,8 @@ function renderRun(run) {
   $('red-mode').value = run.redMode;
   $('blue-mode').value = run.blueMode;
   for (const id of ['scenario', 'red-mode', 'blue-mode']) $(id).syncControl?.();
-  if (run.model) $('model').value = run.model;
+  const configuredModel = run.agentModels?.blue ?? run.agentModels?.red ?? run.model;
+  if (configuredModel) $('model').value = configuredModel;
   updateModelField();
   $('red-score').textContent = run.score.redScore ?? '—';
   $('blue-score').textContent = run.score.blueScore ?? '—';

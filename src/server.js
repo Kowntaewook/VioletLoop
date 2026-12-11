@@ -66,7 +66,8 @@ export function createAppServer({ store = new RunStore(join(root, 'data', 'runs'
         const body = await readJson(request);
         const run = await runEpisode({
           scenarioId: previousRun.scenarioId, seed: previousRun.seed, redMode: previousRun.redMode,
-          blueMode: body.blueMode ?? previousRun.blueMode, model: body.model ?? previousRun.model ?? '',
+          blueMode: body.blueMode ?? previousRun.blueMode,
+          model: body.model ?? previousRun.agentModels?.blue ?? previousRun.agentModels?.red ?? previousRun.model ?? '',
           retestOf: previousRun.id, previousRun
         });
         await store.save(run);

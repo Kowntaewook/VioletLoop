@@ -16,7 +16,7 @@ Open `http://127.0.0.1:4173`. The baseline Red and Blue modes are deterministic 
 
 ### Optional local AI
 
-Run Ollama with a model installed, then select **Ollama AI** for Red or Blue and enter the installed model name. The app calls only the local Ollama `127.0.0.1:11434/api/chat` endpoint. Requests constrain outputs to allowed abstract action IDs or Blue-visible event IDs; application code validates the result again. A malformed decision gets one retry, then the run stops with an error. The app never presents a baseline decision as an AI result. Each turn records the agent mode, and AI turns record the model, attempt count, and duration. The request format follows the [Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md).
+Run Ollama with a model installed, then select **Ollama AI** for Red or Blue and enter the installed model name. The app calls only the local Ollama `127.0.0.1:11434/api/chat` endpoint. Requests constrain outputs to allowed abstract action IDs or Blue-visible event IDs; application code validates the result again. A malformed decision gets one retry, then the run stops with an error. The app never presents a baseline decision as an AI result. Each turn records the agent mode, and AI turns record the model, attempt count, and duration. Runs also record `agentModels.red` and `agentModels.blue` separately because a retest can replay an earlier Red model while using a different Blue model. The request format follows the [Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md).
 
 ## Exercise
 

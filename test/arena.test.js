@@ -23,6 +23,37 @@ test('retest keeps Red plan and telemetry fixed while reviewing missed cues', as
   assert.ok(retest.score.hits >= original.score.hits);
 });
 
+test('retest preserves each agent model and does not initialize replayed Red', async () => {
+  const original = await runEpisode({ scenarioId: 'identity', seed: 8302 });
+  original.redMode = 'ollama';
+  original.model = 'model-A';
+  original.agentModels.red = 'model-A';
+  for (const turn of original.turns) turn.red.meta = { mode: 'ollama', model: 'model-A' };
+
+  const baselineRetest = await runEpisode({
+    scenarioId: 'identity', seed: 8302, previousRun: original,
+    redMode: 'ollama', blueMode: 'baseline', model: ''
+  });
+  assert.deepEqual(baselineRetest.agentModels, { red: 'model-A', blue: null });
+  assert.equal(baselineRetest.model, 'model-A');
+
+  delete original.agentModels; // Older saved runs have only per-turn model metadata.
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ message: { content: JSON.stringify({ flaggedIds: [], reason: 'No visible event selected.' }) } });
+  try {
+    const mixedRetest = await runEpisode({
+      scenarioId: 'identity', seed: 8302, previousRun: original,
+      redMode: 'ollama', blueMode: 'ollama', model: 'model-B'
+    });
+    assert.deepEqual(mixedRetest.agentModels, { red: 'model-A', blue: 'model-B' });
+    assert.equal(mixedRetest.model, null);
+    assert.ok(mixedRetest.turns.every((turn) => turn.red.meta.model === 'model-A' && turn.blue.meta.model === 'model-B'));
+    assert.deepEqual(mixedRetest.turns.map((turn) => turn.events), original.turns.map((turn) => turn.events));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('invalid actions and mismatched replay conditions are rejected', async () => {
   await assert.rejects(runEpisode({ scenarioId: 'missing', seed: 1 }), /Scenario/);
   await assert.rejects(runEpisode({ scenarioId: 'identity', seed: -1 }), /Seed/);
