@@ -1,0 +1,23 @@
+services:
+  target:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: violetloop-training-lab:local
+    container_name: violetloop-training-lab
+    networks:
+      - isolated
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 48
+    mem_limit: 128m
+    restart: "no"
+
+networks:
+  isolated:
+    internal: true

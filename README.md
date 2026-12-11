@@ -1,106 +1,98 @@
 <div align="center">
   <img src="public/mark.svg" width="64" alt="VioletLoop mark">
   <h1>VioletLoop</h1>
-  <p><strong>Red and Blue. One evidence trail.</strong></p>
-  <p>A local prototype for collaborative detection validation.</p>
+  <p><strong>AI Purple Team Exercises with Red, Blue, and Purple Agents</strong></p>
+  <p>Run approved behavior. Investigate real telemetry. Improve and retest with evidence.</p>
   <p>
-    <a href="#screenshots">Screenshots</a> ·
     <a href="#quick-start">Quick start</a> ·
-    <a href="#exercise-loop">Exercise loop</a> ·
-    <a href="#validation">Validation</a>
+    <a href="#exercise-flow">Exercise flow</a> ·
+    <a href="#caldera-and-telemetry">Caldera and telemetry</a> ·
+    <a href="#screenshots">Screenshots</a>
   </p>
 </div>
 
-Choose **OpenAI API** or **local Ollama**, then write an objective and describe a fictional environment. The model proposes four behavior skills for review. For each turn, Red reads the selected skill and calls the registered `simulate_behavior` tool; the local fixture source emits events and records a versioned, hash-chained tool receipt. A reference rule evaluates those events, while Blue reviews only the visible telemetry. The Graph follows each Red tool call through observed events, rule matches, Blue's reasoning, and Purple's recommended fix. The joint review separates missing telemetry, rule gaps, rule noise, and Blue review gaps. You can add one observed cue to the rule and replay the exact same behavior and events.
-
-**Local and synthetic by design.** VioletLoop does not connect to hosts, networks, or a SIEM, and it does not execute security actions against a target.
+VioletLoop plans and records collaborative AI purple-team exercises. Choose a disposable Docker training lab or an enrolled Caldera agent, approve the exercise plan, then review Red actions, Blue investigation, Purple findings, and evidence-linked retests in one workspace.
 
 ## Screenshots
 
-These screens show a historical synthetic fixture run. The event and retest records remain useful for understanding the evidence flow; new exercises use a connected model provider.
-
-### Run and inspect events
-
-[![VioletLoop Execution view showing a Red action, synthetic events, rule alerts, Blue review, and graph](docs/images/execution.png)](docs/images/execution.png)
-
-| Explore the decision chain | Inspect and retest a gap |
+| Exercise workspace | Evidence graph |
 | --- | --- |
-| [![Exploration graph with connected Red and Blue turns](docs/images/graph.png)](docs/images/graph.png) | [![Findings view showing an analytic gap and its synthetic evidence](docs/images/findings.png)](docs/images/findings.png) |
+| [![VioletLoop execution view](docs/images/execution.png)](docs/images/execution.png) | [![VioletLoop evidence graph](docs/images/graph.png)](docs/images/graph.png) |
 
-[![Detection retest showing the same events before and after an explicit rule change](docs/images/retest.png)](docs/images/retest.png)
+| Findings | Retest comparison |
+| --- | --- |
+| [![VioletLoop findings](docs/images/findings.png)](docs/images/findings.png) | [![VioletLoop retest](docs/images/retest.png)](docs/images/retest.png) |
 
 ## Quick start
 
-Requires **Node.js 22+**. There are no package dependencies to install.
+Requirements: Node.js 22+, Docker Engine or Docker Desktop, and a model provider: OpenAI API or Ollama.
 
-```bash
-git clone https://github.com/Kowntaewook/VioletLoop.git
-cd VioletLoop
-npm start
-```
+    git clone https://github.com/Kowntaewook/VioletLoop.git
+    cd VioletLoop
+    npm start
 
-When `npm start` prints the local URL, open `http://127.0.0.1:4173` in your browser. This address points to **your own computer**, not a hosted demo. It works only while the command is running; press `Ctrl+C` in the terminal to stop the server.
+Open http://127.0.0.1:4173 while the server is running. The URL is local to your computer. Stop the server with Ctrl+C.
 
-Enter an **Objective** and **Environment**, choose a provider and model, then review the proposed plan before running it. Every run uses the brief you enter. Plan, Red, Blue, and Purple decisions use the selected model provider. The OpenAI API key is read only by the local server and is not sent from the browser or stored with runs.
+1. Select **Start lab** to start the isolated VioletLoop Docker target, or connect a Caldera server and choose an enrolled agent.
+2. Enter the exercise objective and context, then select OpenAI API or local Ollama.
+3. Review the AI plan, target, and approved action profile.
+4. Approve and run the exercise.
+5. Inspect the evidence graph, observed events, alerts, Blue investigation, Purple review, and findings.
+6. Apply a detection improvement, record its reference, and authorize a retest to compare the action-level results.
 
-The current synthetic action library covers fictional identity, endpoint, cloud, and SaaS environments. An unsupported brief returns a clear error instead of substituting unrelated actions.
+### OpenAI API
 
-### Use a local model
+Set OPENAI_API_KEY in the environment where the VioletLoop server runs. Choose **OpenAI API** in the UI and enter the model ID. The browser does not receive the key. Exercise briefs and the selected evidence sent for AI review are processed by the provider you choose.
 
-Start [Ollama](https://ollama.com/) with a model installed, select **Local model · Ollama**, and enter that model's name. VioletLoop calls only `127.0.0.1:11434/api/chat`. Red can request only registered skill IDs and the role-bound `read_skill` and `simulate_behavior` tools; Blue can flag only visible event IDs. The server validates every response and tool argument. Invalid model output is retried once; the run stops if it remains invalid.
+### Ollama
 
-### Use the OpenAI API
+Start Ollama locally, install a model, and choose **Local model · Ollama**. Enter the installed model ID. VioletLoop connects to the local Ollama API.
 
-Set `OPENAI_API_KEY` in the environment where the local server runs, then start VioletLoop:
+## Exercise flow
 
-```bash
-export OPENAI_API_KEY="your-api-key"
-npm start
-```
+1. **Set the target and objective.** Choose the isolated Docker lab or a currently enrolled Caldera agent. The exercise brief describes the goal and context; target selection and approval happen in the UI.
+2. **Plan the exercise.** The selected AI provider chooses an eligible Red skill in the lab flow or one ordered Caldera profile from the profiles you review and approve.
+3. **Run Red.** In the Docker lab, Red performs the selected file behavior and the target writes its audit record to container stdout. In the Caldera flow, Caldera executes the complete approved sequence on the selected agent.
+4. **Collect evidence.** VioletLoop gathers Docker output or matching Elastic Security and Splunk telemetry and alerts. The exercise record preserves the evidence used for review.
+5. **Investigate with Blue.** Blue analyzes observed events and alerts without seeing Red's hidden correlation markers or expected outcome.
+6. **Review with Purple.** Purple compares Red's successful actions, source evidence, detection results, and Blue's decision, then records findings and improvement guidance.
+7. **Improve and retest.** In the Docker lab, approve a local rule change or bounded lab response. For an external detection improvement, apply the rule change in the connected system and record its reference. VioletLoop reruns the approved behavior with fresh markers and compares each action's telemetry, alerting, and Blue review with the previous run. Prior Red, Blue, and Purple findings can guide the next AI plan within the approved profile set.
 
-Select **OpenAI API** and enter an available model name. Requests use the OpenAI Responses API with JSON output; the local server validates each decision and keeps the key out of browser requests, saved plans, and run records. The brief, synthetic exercise data, and model decisions are sent to the selected provider.
+## Caldera and telemetry
 
-## Exercise loop
+Connect a MITRE Caldera server, select a trusted agent from its enrolled agent inventory, and review the available ordered profiles. Profiles contain up to eight distinct actions. Before approval, VioletLoop presents each full command, executor, timeout, language, and execution-definition hash. The AI selects one approved profile; Caldera runs its complete ordered sequence on the selected agent. Reserve the selected agent's Caldera group for the operation.
 
-1. **Write the brief.** Enter the goal and fictional environment. VioletLoop selects a bounded set of abstract behaviors from its local library using the brief. The brief and selected behaviors are saved with the run.
-2. **Emulate and observe.** Red reads the skill procedure and uses `simulate_behavior` for the same approved skill. The local simulator emits a synthetic activity event and a normal event, then stores the input/output hashes and event IDs. The reference rule evaluates only the emitted data.
-3. **Review.** Blue independently sees visible events and flags events for investigation. Its agentic-framework hunting skill checks whether process, model API, MCP, and cross-stage telemetry fields exist; absent fields are marked `untested`. The app keeps the rule's alert decision separate from Blue's review decision, then compares both with synthetic ground truth.
-4. **Improve and replay.** In Findings, choose a cue that appears in the recorded telemetry. VioletLoop adds it to the reference rule and replays the same Red plan and events. Compare rule matches and false positives before and after. Blue receives no automatic hints from prior misses.
+Connect Elastic Security or Splunk with a read-only credential. Map the source fields that retain VioletLoop's run and per-action UUID markers. VioletLoop queries matching events and alerts, minimizes the returned records, and asks permission before sharing them with the chosen model.
 
-| Result | Meaning |
-| --- | --- |
-| **Rule match / rule gap** | The reference or edited rule matched / missed an observable synthetic activity event. |
-| **Rule noise** | The rule matched normal activity. |
-| **Review gap / review noise** | Blue missed an observable activity event / flagged normal activity. |
-| **No data** | A benchmark fixture's source emitted no events; the rule and Blue review are not evaluated for that turn. |
+Each exercise and each action receives a unique marker. VioletLoop attributes a source event to a Red action when the event contains the exact run and action markers, identifies the selected agent host, and corresponds to a successful Caldera ability link. Host and time provide context; the action marker and successful link establish the evidence relationship. Blue sees the event content with correlation marker values removed, preserving an independent investigation.
 
-VioletLoop shows visible telemetry, rule alerts, and open gaps instead of a Red/Blue winner. These are **synthetic exercise measurements**, not production detection coverage. The agentic hunt reference is informed by [ThreatDefence's detection collection](https://github.com/ThreatDefence/agentic-attack-detections), but the current fixture lacks the process ancestry, model API, MCP, stable principal, and alert fields those hunts require, so they remain untested. The app has no SIEM alert delivery, analyst case, or response workflow, so it cannot measure alerting, triage, or response effectiveness.
+The Caldera retest reuses the approved ordered profile with fresh action markers. VioletLoop connects both runs, carries prior Blue and Purple findings into the review, and compares source events, linked alerts, and Blue decisions action by action. Missing markers remain an evidence-collection result rather than a Red or Blue score.
 
-Runs are saved as JSON in the local `data/runs/` directory and can be exported from the interface. The directory is ignored by Git.
+## Docker lab
 
-## Validation
+The local training target is a VioletLoop-owned container on an internal Docker network. It has a read-only root filesystem, no host mounts or published ports, dropped capabilities, no-new-privileges, and resource limits. VioletLoop inspects the running container before execution and binds the approved plan to that container instance.
 
-```bash
-npm test
-  npm run evaluate -- <installed-ollama-model>
-```
+Red uses a fixed lab behavior to access seeded records. VioletLoop collects the target's actual stdout with Docker logs and stores the matching event lines with a SHA-256 hash. Blue reviews the collected events and local analytic alerts. A retest runs Red again after an approved local rule or lab-principal change and records the new evidence alongside the original run.
 
-The evaluation holds Red actions, events, observation state, and hidden truth fixed while comparing a local Blue model with the deterministic reference reviewer across five fixed benchmark fixtures and two seeds. Those fixtures are retained for repeatable evaluation, separate from the brief-driven UI. The command prints per-case JSON and does not save runs. See the [local validation record](docs/VALIDATION.md) and its [raw evaluation data](docs/evaluation-2026-12-11.json) for an actual model run, results, and limits. Both provider protocols are covered by mocked tests; this does not replace a live-provider smoke run.
+## Model and data controls
+
+- Choose OpenAI API or local Ollama for AI decisions.
+- Review and approve the target and behavior profile before Red execution.
+- Use read-only credentials for external telemetry queries.
+- Confirm before selected exercise evidence is sent to the chosen model provider.
+- Preserve run history, evidence references, Blue and Purple reviews, and retest comparisons in the local workspace.
 
 ## Project map
 
-```text
-src/scenarios.js      Fictional exercise fixtures
-src/brief.js          Brief-to-exercise selection
-src/agents.js         OpenAI and local Ollama model agents
-src/red-tools.js      Versioned Red skills, tool handlers, and evidence receipts
-src/blue-skills.js    Blue hunt guidance and telemetry coverage checks
-skills/red/           Red worker methodology loaded into the model prompt
-skills/blue/          Agentic-framework hunt guidance for Blue
-src/arena.js          Tool orchestration, synthetic evidence, review, retest
-src/server.js         Local HTTP API and static app
-public/               English-only dark workbench
-scripts/evaluate.mjs  Fixed-input Blue comparison
-```
-
-The [product direction](PRODUCT.md) and [research notes](docs/RESEARCH.md) explain the method and its limits. The action library bounds what Red can choose; free-text briefs do not create commands or live targets. The current keyword matching and single-cue rule are teaching fixtures. A real purple-team workflow also needs a reviewed emulation plan, expected telemetry, detection engineering artifacts, owned gap remediation, and repeatable validation.
+    lab/                  Isolated Docker training target
+    src/container-lab.js  Docker and fixed lab behavior adapter
+    src/lab-arena.js      Local lab planning, agents, evidence, and retest
+    src/lab-rules.js      Versioned local detection rules
+    src/caldera.js        Caldera inventory and operation adapter
+    src/caldera-arena.js  Caldera Red/Blue/Purple orchestration
+    src/telemetry.js      Read-only Elastic Security and Splunk connectors
+    src/agents.js         OpenAI and Ollama role agents
+    src/server.js         Local HTTP API
+    public/               English-language workbench interface
+    skills/red/           Red behavior methodology
+    skills/blue/          Blue hunt methodology

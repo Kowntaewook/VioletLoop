@@ -155,7 +155,7 @@ test('Blue decision only uses visible IDs and preserves a short reason', async (
   assert.deepEqual(decision.flaggedIds, ['visible']);
   assert.equal(decision.reason, 'The new device cue is visible.');
   assert.equal(decision.meta.attempts, 1);
-  assert.deepEqual(Object.keys(prompt), ['surface', 'events', 'reviewNotes']);
+  assert.deepEqual(Object.keys(prompt), ['surface', 'events', 'alerts', 'reviewNotes']);
 });
 
 test('baseline Blue uses contextual cues independently of a two-cue rule', async () => {

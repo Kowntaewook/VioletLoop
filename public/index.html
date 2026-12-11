@@ -19,46 +19,95 @@
       <nav class="nav-list" aria-label="Exercise actions">
         <button class="nav-link nav-action" id="new-exercise" type="button"><span class="nav-icon nav-icon-arena" aria-hidden="true"></span>New exercise</button>
       </nav>
+      <div class="nav-group nav-group-views">VIEWS</div>
+      <nav class="nav-list view-nav" aria-label="Run views">
+        <a class="nav-link" href="#execution" data-view-link="execution"><span class="nav-icon nav-icon-arena" aria-hidden="true"></span>Execution</a>
+        <a class="nav-link" href="#graph" data-view-link="graph"><span class="nav-icon nav-icon-graph" aria-hidden="true"></span>Graph</a>
+        <a class="nav-link" href="#findings" data-view-link="findings"><span class="nav-icon nav-icon-findings" aria-hidden="true"></span>Findings</a>
+        <a class="nav-link" href="#runs" data-view-link="runs"><span class="nav-icon nav-icon-history" aria-hidden="true"></span>Runs</a>
+      </nav>
       <div class="sidebar-section"><div class="nav-group">RECENT RUNS</div><div id="sidebar-runs" class="sidebar-list"></div></div>
       <div class="nav-bottom"><a href="https://github.com/Kowntaewook/VioletLoop" target="_blank" rel="noopener noreferrer">Repository <span aria-hidden="true">↗</span></a></div>
     </aside>
 
     <div class="content-shell">
-      <header class="topbar"><div class="topbar-left"><span class="breadcrumb">Workspace</span><span class="breadcrumb-divider">/</span><strong>Exercises</strong></div><div class="topbar-right"><span class="environment-pill"><i></i> SYNTHETIC MODE</span><span class="topbar-version">v0.2</span></div></header>
-      <div class="page-tabs" aria-label="Run views"><a class="selected" href="#execution" data-view-link="execution">Execution</a><a href="#graph" data-view-link="graph">Graph</a><a href="#findings" data-view-link="findings">Findings</a><a href="#runs" data-view-link="runs">Runs</a></div>
-
+      <header class="topbar"><div class="topbar-left"><span class="breadcrumb">Workspace</span><span class="breadcrumb-divider">/</span><strong>Exercises</strong></div><div class="topbar-right"><span class="environment-pill" id="lab-status"><i></i><span id="lab-status-text">LAB STATUS</span></span><button class="quiet-button" id="lab-start-button" type="button">Start lab</button><button class="quiet-button" id="lab-reset-button" type="button" hidden>Reset lab</button><button class="quiet-button" id="lab-stop-button" type="button" hidden>Stop lab</button><span class="topbar-version">v0.2</span></div></header>
       <main id="workspace" class="workspace">
-        <div class="page-heading"><div class="page-title"><span class="page-overline">EXERCISE / <span id="run-identifier">NEW RUN</span></span><div class="page-title-line"><h1 id="page-title">Exercise arena</h1><span class="page-status" id="page-status"><i></i><span id="page-status-text">Ready</span></span></div></div><div class="section-actions"><button class="quiet-button" id="download-button" type="button" hidden>Export JSON <span aria-hidden="true">↓</span></button><button class="outline-button" id="retest-button" type="button" hidden>Tune rule <span aria-hidden="true">↗</span></button></div></div>
+        <div class="page-heading"><div class="page-title"><span class="page-overline">EXERCISE / <span id="run-identifier">NEW RUN</span></span><div class="page-title-line"><h1 id="page-title">Exercise arena</h1><span class="page-status" id="page-status"><i></i><span id="page-status-text">Ready</span></span></div></div><div class="section-actions"><button class="quiet-button" id="caldera-refresh-button" type="button" hidden>Refresh Caldera result</button><button class="quiet-button" id="download-button" type="button" hidden>Export JSON <span aria-hidden="true">↓</span></button></div></div>
 
         <section class="control-panel" aria-labelledby="setup-heading">
-          <div class="panel-heading"><h2 id="setup-heading">Exercise brief</h2><span class="panel-heading-tag">SYNTHETIC MODE</span></div>
+          <div class="panel-heading"><h2 id="setup-heading">Exercise brief</h2><span class="panel-heading-tag" id="target-mode-tag">ISOLATED CONTAINER LAB</span></div>
           <form id="run-form" class="setup-grid brief-grid">
+            <div class="field-group target-field"><label for="execution-target">Execution target</label><select id="execution-target"><option value="container_lab">VioletLoop container lab</option><option value="caldera">MITRE Caldera agent</option></select></div>
             <div class="brief-fields">
               <div class="field-group"><label for="objective">Objective</label><textarea id="objective" name="objective" minlength="12" maxlength="240" rows="2" required></textarea></div>
-              <div class="field-group"><label for="environment">Environment</label><textarea id="environment" name="environment" minlength="12" maxlength="400" rows="2" required></textarea></div>
+              <div class="field-group"><label for="environment">Environment context</label><textarea id="environment" name="environment" minlength="12" maxlength="400" rows="2" required></textarea></div>
             </div>
+            <p class="telemetry-marker-note telemetry-wide caldera-target-note" id="caldera-target-note" hidden>Environment context describes the exercise only. Select the actual endpoint in the Caldera section below. VioletLoop can execute only on an active, trusted Caldera agent already registered to that server; it cannot turn free text into an arbitrary target.</p>
+            <label class="scope-ack" for="scope-confirmed"><input id="scope-confirmed" type="checkbox" required><span id="scope-confirmation-copy">I authorize the reviewed action only inside the disposable VioletLoop container lab.</span></label>
             <div class="config-fields">
               <div class="field-group"><label for="provider">Model provider</label><select id="provider" name="provider"><option value="ollama">Local model · Ollama</option><option value="openai">OpenAI API</option></select></div>
               <div class="field-group model-field" id="model-field"><label for="model">Model</label><input id="model" name="model" value="llama3.2" autocomplete="off" spellcheck="false"></div>
-              <div class="field-group seed-field"><label for="seed">Seed</label><input id="seed" name="seed" type="number" inputmode="numeric" min="0" max="999999" value="2408" required></div>
+              <div class="field-group adaptive-field"><label for="adaptive-run">Adapt from review</label><select id="adaptive-run" name="adaptive-run"><option value="">New plan</option></select></div>
+              <input id="seed" name="seed" type="hidden" value="2408">
               <button class="primary-button" id="run-button" type="submit"><span>Review AI plan</span><span aria-hidden="true">↗</span></button>
             </div>
+            <details class="telemetry-config">
+              <summary><span>External SIEM / EDR</span><span id="telemetry-config-status">Not connected</span></summary>
+              <div class="telemetry-config-grid">
+                <div class="field-group"><label for="telemetry-provider">Provider</label><select id="telemetry-provider"><option value="none">Not connected</option><option value="elastic">Elastic Security</option><option value="splunk">Splunk</option></select></div>
+                <div class="field-group telemetry-wide"><label for="telemetry-endpoint">API endpoint</label><input id="telemetry-endpoint" type="url" placeholder="https://security.example:9200" autocomplete="url"></div>
+                <div class="field-group"><label for="telemetry-event-index">Event index</label><input id="telemetry-event-index" value="logs-violetloop-*" autocomplete="off"></div>
+                <div class="field-group"><label for="telemetry-alert-index">Alert index</label><input id="telemetry-alert-index" value=".alerts-security.alerts-*" autocomplete="off"></div>
+                <div class="field-group"><label for="telemetry-event-field">Event run-marker field</label><input id="telemetry-event-field" value="process.command_line" autocomplete="off"></div>
+                <div class="field-group"><label for="telemetry-event-action-field">Event action-marker field</label><input id="telemetry-event-action-field" value="process.command_line" autocomplete="off"></div>
+                <div class="field-group"><label for="telemetry-alert-field">Alert run-marker field</label><input id="telemetry-alert-field" value="kibana.alert.original_event.process.command_line" autocomplete="off"></div>
+                <div class="field-group"><label for="telemetry-alert-action-field">Alert action-marker field</label><input id="telemetry-alert-action-field" value="kibana.alert.original_event.process.command_line" autocomplete="off"></div>
+                <div class="field-group"><label for="telemetry-correlation-mode">Correlation</label><select id="telemetry-correlation-mode"><option value="run_id">Exact run ID</option><option value="action_marker">Run + action markers</option><option value="host_time">Host + time window</option></select></div>
+                <p class="telemetry-marker-note telemetry-wide">For Caldera, set both event fields to data that retains the command line or extracted run/action IDs. Every source event must contain the exact run and per-action markers. Alerts count only if the same markers survive into the alert record. Host and time alone never count as attribution.</p>
+                <div class="field-group telemetry-wide"><label for="telemetry-token">Read-only API token</label><input id="telemetry-token" type="password" autocomplete="new-password" spellcheck="false"></div>
+                <label class="scope-ack telemetry-consent" for="telemetry-consent"><input id="telemetry-consent" type="checkbox"><span>Allow minimized matching events and alerts to be reviewed by the selected model.</span></label>
+                <div class="telemetry-actions"><button class="quiet-button" id="telemetry-test" type="button">Test connector</button><button class="quiet-button" id="telemetry-disconnect" type="button">Disconnect</button></div>
+              </div>
+            </details>
+            <details class="telemetry-config caldera-config" id="caldera-config">
+              <summary><span>MITRE Caldera · Red execution</span><span id="caldera-config-status">Not connected</span></summary>
+              <div class="telemetry-config-grid">
+                <div class="field-group telemetry-wide"><label for="caldera-endpoint">Caldera API URL</label><input id="caldera-endpoint" type="url" placeholder="https://caldera.example" autocomplete="url"></div>
+                <div class="field-group telemetry-wide"><label for="caldera-token">Caldera API key</label><input id="caldera-token" type="password" autocomplete="new-password" spellcheck="false"></div>
+                <div class="telemetry-actions"><button class="quiet-button" id="caldera-connect" type="button">Connect &amp; load inventory</button><button class="quiet-button" id="caldera-disconnect" type="button">Disconnect</button></div>
+                <div class="field-group"><label for="caldera-agent">Test agent</label><select id="caldera-agent"><option value="">Connect Caldera first</option></select></div>
+                <div class="caldera-agent-summary" id="caldera-agent-summary" hidden></div>
+                <div class="caldera-profiles" id="caldera-profiles"><div class="telemetry-empty">Connect Caldera to review eligible profiles.</div></div>
+                <div class="telemetry-marker-note telemetry-wide">A Caldera agent is the endpoint runner installed on a host and registered in this Caldera server. Choose an active trusted agent already enrolled there. Select one or more eligible profiles for the AI to choose from. A chosen profile runs its complete ordered sequence (up to eight actions); VioletLoop shows every full command before approval and runs only that sequence on this selected agent. Each action command must carry the unique run and action markers so SIEM/EDR can link its source event. Caldera credentials need inventory read, operation create/read, and temporary fact-source create/delete access.</div>
+                <label class="scope-ack telemetry-consent" for="caldera-scope-consent"><input id="caldera-scope-consent" type="checkbox"><span>I reviewed every ordered action and its complete executor definition.</span></label>
+                <label class="scope-ack telemetry-consent" for="caldera-group-consent"><input id="caldera-group-consent" type="checkbox"><span>I will keep this Caldera group exclusive to the selected test agent throughout the operation.</span></label>
+                <div class="telemetry-actions"><button class="quiet-button" id="caldera-approve-scope" type="button">Approve agent &amp; profiles</button></div>
+              </div>
+            </details>
           </form>
         </section>
 
         <section class="surface-panel plan-panel" id="plan-panel" aria-labelledby="plan-heading" hidden>
           <div class="panel-heading"><h2 id="plan-heading">Proposed exercise plan</h2><span class="panel-heading-tag" id="plan-mode-tag">AI PROPOSAL</span></div>
           <div class="plan-context"><strong id="plan-rationale"></strong><span id="plan-identifier"></span></div>
+          <div class="plan-adaptation" id="plan-adaptation" hidden><span id="plan-strategy"></span><strong id="plan-adaptation-reason"></strong></div>
           <div class="plan-table-head"><span>BEHAVIOR</span><span>EXPECTED SOURCE</span><span>OBSERVABLE CUES</span></div>
           <div id="plan-steps"></div>
-          <div class="plan-footer"><span>LOCAL SYNTHETIC EVENTS · 2 PER BEHAVIOR · NO HOST ACTION</span><span>REVIEW BEFORE RUNNING</span></div>
+          <div class="plan-scope" id="plan-scope" hidden aria-label="Approved execution scope">
+            <div><span>TARGET</span><strong id="plan-scope-target"></strong></div>
+            <div><span id="plan-scope-container-label">CONTAINER ID</span><strong id="plan-scope-container"></strong></div>
+            <div><span id="plan-scope-instance-label">LAB INSTANCE</span><strong id="plan-scope-instance"></strong></div>
+            <div><span>PLAN EXPIRES</span><strong id="plan-scope-expiry"></strong></div>
+          </div>
+          <div class="plan-footer"><span>REVIEWED ACTION SEQUENCE · SOURCE-MARKED EVIDENCE</span><span>REVIEW BEFORE RUNNING</span></div>
         </section>
 
         <div class="notice" id="notice" role="status" aria-live="polite" hidden><span class="notice-dot" aria-hidden="true"></span><span id="notice-text"></span></div>
 
         <section class="scoreboard" aria-label="Exercise results">
-          <div class="score-item"><span class="score-label">TELEMETRY VISIBLE</span><strong class="score-value" id="red-score">—</strong></div>
-          <div class="score-item"><span class="score-label">RULE MATCHES</span><strong class="score-value" id="blue-score">—</strong></div>
+          <div class="score-item"><span class="score-label" id="red-score-label">TELEMETRY VISIBLE</span><strong class="score-value" id="red-score">—</strong></div>
+          <div class="score-item"><span class="score-label" id="blue-score-label">RULE MATCHES</span><strong class="score-value" id="blue-score">—</strong></div>
           <div class="score-item"><span class="score-label">OPEN GAPS</span><strong class="score-value outcome-value" id="outcome">—</strong></div>
         </section>
 
@@ -68,7 +117,7 @@
           <div class="arena-empty" id="arena-empty"><span class="empty-mark" aria-hidden="true">◎</span><h3>No exercise yet</h3><a href="#setup-heading">Set an objective ↗</a></div>
           <div class="arena-grid" id="arena-grid" hidden>
             <article class="role-card red-card" aria-labelledby="red-card-heading"><div class="role-head"><span class="role-tag role-tag-red">RED</span><span class="role-step" id="red-step"></span></div><h3 id="red-card-heading">Selected action</h3><p class="role-action" id="red-action"></p><details class="decision-log"><summary>Decision record</summary><p class="role-reason" id="red-reason"></p></details><details class="red-skill-record" id="red-skill-record"><summary>Skill &amp; tool trace</summary><div id="red-tool-trace"></div></details></article>
-            <div class="telemetry" aria-labelledby="telemetry-heading"><div class="telemetry-head"><h3 id="telemetry-heading">Observed events</h3><span class="telemetry-source" id="telemetry-source"></span></div><div class="event-table-head" aria-hidden="true"><span>TIME / SUBJECT</span><span>ACTIVITY / CUES</span><span>CLASS</span></div><div id="event-list"></div></div>
+            <div class="telemetry" aria-labelledby="telemetry-heading"><div class="telemetry-head"><h3 id="telemetry-heading">Observed events</h3><span class="telemetry-source" id="telemetry-source"></span></div><div class="event-table-head" aria-hidden="true"><span>TIME / SUBJECT</span><span>ACTIVITY / CUES</span><span>CLASS</span></div><div id="event-list"></div><div class="local-alerts" id="local-alerts"><div class="local-alerts-head"><h4>Local analytic alerts</h4><span id="local-alert-count">0 ALERTS</span></div><div id="local-alert-list"></div></div></div>
             <article class="role-card blue-card" aria-labelledby="blue-card-heading"><div class="role-head"><span class="role-tag role-tag-blue">BLUE</span><span class="role-step" id="blue-step"></span></div><h3 id="blue-card-heading">Event review</h3><p class="role-action" id="blue-action"></p><p class="detection-record" id="detection-record"></p><details class="decision-log"><summary>Decision record</summary><p class="role-reason" id="blue-reason"></p></details><details class="blue-coverage-record" id="blue-coverage-record"><summary>Agentic hunts · <span id="blue-coverage-count">5 untested</span></summary><div id="blue-coverage-list"></div></details></article>
           </div>
           <div class="evidence-stages" id="evidence-stages" hidden>
@@ -80,10 +129,21 @@
             <div><span>RESPONSE</span><strong id="stage-response">Not measured</strong></div>
           </div>
           <div class="purple-review" id="purple-review" hidden><span>PURPLE REVIEW</span><strong id="purple-summary"></strong><div id="purple-recommendations"></div></div>
+          <section class="caldera-improvement" id="caldera-improvement" hidden aria-labelledby="caldera-improvement-heading">
+            <div class="caldera-improvement-heading"><div><span>SHARED REVIEW · OPERATOR CHANGE · FRESH RETEST</span><h3 id="caldera-improvement-heading">Apply the rule fix, then rerun the same sequence</h3></div></div>
+            <p>Review the linked Red event, Blue decision, and Purple recommendation. Apply the detection-rule change in your SIEM/EDR, record its reference, then VioletLoop reruns the same ordered Caldera profile with fresh markers and compares per-action events, Blue findings, and linked alerts. The connector is read-only; VioletLoop does not publish rules or run response playbooks.</p>
+            <div class="caldera-improvement-fields">
+              <div class="field-group"><label for="caldera-change-type">Change type</label><select id="caldera-change-type"><option value="detection_rule">Detection rule</option></select></div>
+              <div class="field-group"><label for="caldera-change-reference">Rule reference</label><input id="caldera-change-reference" maxlength="160" placeholder="Rule ID or rule name"></div>
+              <div class="field-group caldera-change-summary-field"><label for="caldera-change-summary">What changed</label><textarea id="caldera-change-summary" rows="3" maxlength="1000" placeholder="Describe the applied change"></textarea></div>
+            </div>
+            <label class="scope-ack caldera-change-consent" for="caldera-change-confirmed"><input id="caldera-change-confirmed" type="checkbox"><span>I applied and saved this rule change in the external system, and authorize one new run of the same ordered Red profile.</span></label>
+            <button class="outline-button" id="caldera-improve-retest-button" type="button">Record rule change &amp; retest ↗</button>
+          </section>
         </section>
 
         <section class="surface-panel graph-panel" aria-labelledby="graph-heading">
-          <div class="panel-heading"><h2 id="graph-heading">Execution graph</h2><div class="graph-toolbar"><div class="graph-legend"><span><i class="legend-red"></i>Red worker</span><span><i class="legend-blue"></i>Blue review</span><span><i class="legend-purple"></i>Purple loop</span></div><div class="graph-controls" id="graph-controls"><button id="graph-prev" type="button" aria-label="Scroll graph left">←</button><button id="graph-next" type="button" aria-label="Scroll graph right">→</button></div></div></div>
+          <div class="panel-heading"><h2 id="graph-heading">Execution graph</h2><div class="graph-toolbar"><div class="graph-legend"><span><i class="legend-red"></i>Red worker</span><span><i class="legend-blue"></i>Blue review</span><span><i class="legend-purple"></i>Purple review</span></div><div class="graph-controls" id="graph-controls"><button id="graph-prev" type="button" aria-label="Scroll graph left">←</button><button id="graph-next" type="button" aria-label="Scroll graph right">→</button></div></div></div>
           <div class="graph-context" id="graph-context" hidden></div>
           <div class="graph-scroll"><div class="graph-canvas" id="graph-canvas" aria-label="Exercise evidence graph"></div></div>
           <div class="graph-detail" id="graph-detail" hidden>
@@ -92,12 +152,12 @@
               <div><span>RED SKILL / DECISION</span><strong id="graph-detail-red"></strong></div>
               <div><span>TOOL RECEIPTS</span><strong id="graph-detail-tools"></strong></div>
               <div class="graph-detail-stack"><span>OBSERVED TELEMETRY</span><strong id="graph-detail-source"></strong><span>REFERENCE RULE</span><strong id="graph-detail-rule"></strong></div>
-              <div class="graph-detail-stack"><span>BLUE REVIEW</span><strong id="graph-detail-flagged"></strong><span>HUNT COVERAGE</span><strong id="graph-detail-hunts"></strong><span>PURPLE FIX</span><strong id="graph-detail-purple"></strong><strong id="graph-detail-judgment"></strong></div>
+              <div class="graph-detail-stack"><span>BLUE REVIEW</span><strong id="graph-detail-flagged"></strong><span>REQUIRED HUNT FIELDS</span><strong id="graph-detail-hunts"></strong><span>PURPLE REVIEW</span><strong id="graph-detail-purple"></strong><strong id="graph-detail-judgment"></strong></div>
             </div>
           </div>
         </section>
 
-        <section class="surface-panel analysis-grid" id="analysis-grid" aria-labelledby="findings-heading"><div class="panel-heading"><h2 id="findings-heading">Findings</h2><span class="panel-count" id="finding-count">0 FINDINGS</span></div><div class="review-content"><div class="review-findings"><div class="review-table-head"><span>TURN</span><span>ACTIVITY</span><span>CUES</span><span>STATUS</span></div><div id="findings-list"></div><div id="finding-detail" class="finding-detail" hidden></div></div><div class="review-retest"><h3 id="compare-heading">Detection retest</h3><div class="rule-editor" id="rule-editor" hidden><label for="rule-cue">Add one observed cue to the baseline rule</label><select id="rule-cue"><option value="">Choose a cue</option></select><button class="outline-button" id="rule-retest-button" type="button">Replay with rule ↗</button></div><div id="compare-content"></div></div></div></section>
+        <section class="surface-panel analysis-grid" id="analysis-grid" aria-labelledby="findings-heading"><div class="panel-heading"><h2 id="findings-heading">Findings</h2><span class="panel-count" id="finding-count">0 FINDINGS</span></div><div class="review-content"><div class="review-findings"><div class="review-table-head"><span>TURN</span><span>ACTIVITY</span><span>CUES</span><span>STATUS</span></div><div id="findings-list"></div><div id="finding-detail" class="finding-detail" hidden></div></div><section class="evidence-record" aria-labelledby="evidence-record-heading"><h3 id="evidence-record-heading">Evidence record</h3><div id="evidence-record-content"></div><div id="compare-content"></div><div class="rule-editor" id="rule-editor" hidden><label for="rule-cue">Select an observed cue to improve the local rule</label><select id="rule-cue"><option value="">Choose a cue</option></select><button class="outline-button" id="rule-retest-button" type="button">Update rule &amp; re-run Red ↗</button></div><button class="outline-button" id="lab-response-button" type="button" hidden>Contain test user &amp; re-run Red ↗</button></section></div></section>
 
         <section class="surface-panel history-panel" aria-labelledby="history-heading"><div class="panel-heading"><h2 id="history-heading">Recent runs</h2><span class="panel-count" id="run-count">0 RUNS</span></div><div class="history-table-head"><span>EXERCISE</span><span>CREATED</span><span>RULE ALERTS</span><span>OPEN GAPS</span></div><div id="history-list" class="history-list"></div></section>
       </main>

@@ -1,5 +1,6 @@
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 export class RunStore {
   constructor(directory) {
@@ -9,6 +10,16 @@ export class RunStore {
   async save(run) {
     await mkdir(this.directory, { recursive: true });
     await writeFile(join(this.directory, `${run.id}.json`), JSON.stringify(run, null, 2), { flag: 'wx' });
+    return run;
+  }
+
+  async update(run) {
+    if (!/^[0-9a-f-]{36}$/.test(run?.id ?? '')) throw new Error('Invalid run ID.');
+    await mkdir(this.directory, { recursive: true });
+    const destination = join(this.directory, `${run.id}.json`);
+    const temporary = join(this.directory, `.${run.id}.${randomUUID()}.tmp`);
+    await writeFile(temporary, JSON.stringify(run, null, 2), { flag: 'wx', mode: 0o600 });
+    await rename(temporary, destination);
     return run;
   }
 
@@ -22,12 +33,23 @@ export class RunStore {
     }
   }
 
+  async findByPlanId(planId) {
+    if (typeof planId !== 'string') return null;
+    await mkdir(this.directory, { recursive: true });
+    const files = (await readdir(this.directory)).filter((name) => /^[0-9a-f-]{36}\.json$/.test(name));
+    for (const name of files) {
+      const run = JSON.parse(await readFile(join(this.directory, name), 'utf8'));
+      if (run?.plan?.id === planId) return run;
+    }
+    return null;
+  }
+
   async list() {
     await mkdir(this.directory, { recursive: true });
     const files = (await readdir(this.directory)).filter((name) => /^[0-9a-f-]{36}\.json$/.test(name));
     const runs = await Promise.all(files.map(async (name) => JSON.parse(await readFile(join(this.directory, name), 'utf8'))));
-    return runs.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(({ id, createdAt, scenarioId, scenarioName, seed, redMode, blueMode, retestOf, score }) =>
-      ({ id, createdAt, scenarioId, scenarioName, seed, redMode, blueMode, retestOf, score }));
+    return runs.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(({ id, kind, status, createdAt, scenarioId, scenarioName, seed, redMode, blueMode, retestOf, score }) =>
+      ({ id, kind: kind ?? 'synthetic', status: status ?? 'complete', createdAt, scenarioId, scenarioName, seed, redMode, blueMode, retestOf, score }));
   }
 }
 
