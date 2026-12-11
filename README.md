@@ -1,54 +1,84 @@
-# VioletLoop
+<div align="center">
+  <img src="public/mark.svg" width="64" alt="VioletLoop mark">
+  <h1>VioletLoop</h1>
+  <p><strong>Red and Blue. One evidence trail.</strong></p>
+  <p>A local workbench for synthetic purple-team exercises.</p>
+  <p>
+    <a href="#screenshots">Screenshots</a> ·
+    <a href="#quick-start">Quick start</a> ·
+    <a href="#exercise-loop">Exercise loop</a> ·
+    <a href="#validation">Validation</a>
+  </p>
+</div>
 
-VioletLoop is a local workspace for synthetic Red and Blue exercises. Red chooses from a fixed set of abstract actions. Blue sees only the generated events and chooses which ones to investigate. An independent judge records detections, misses, and false positives. A retest holds the Red plan and seed constant so the results can be compared.
+VioletLoop separates a Red agent, a Blue agent, and an independent judge. Red picks abstract actions from a scenario. Blue sees only the generated events. The judge records detections, misses, false positives, and unavailable telemetry. A retest holds the Red plan and exact evidence fixed so a change in Blue's decision is visible.
 
-The app does not connect to hosts, networks, or a SIEM and does not execute external security actions.
+**Local and synthetic by design.** VioletLoop does not connect to hosts, networks, or a SIEM, and it does not execute security actions against a target.
 
-## Run
+## Screenshots
 
-Requires Node.js 22 or later. No package installation is needed.
+These screens were captured from the running app with synthetic exercise data.
+
+### Run and inspect events
+
+[![VioletLoop Execution view showing a Red action, Blue investigation, event stream, scores, and graph](docs/images/execution.png)](docs/images/execution.png)
+
+| Explore the decision chain | Review evidence and retest |
+| --- | --- |
+| [![Exploration graph with connected Red and Blue turns and a selected-turn evidence inspector](docs/images/graph.png)](docs/images/graph.png) | [![Findings view showing a missing telemetry finding and fixed-input retest comparison](docs/images/findings.png)](docs/images/findings.png) |
+
+## Quick start
+
+Requires **Node.js 22+**. There are no package dependencies to install.
 
 ```bash
+git clone https://github.com/Kowntaewook/VioletLoop.git
+cd VioletLoop
 npm start
 ```
 
-Open `http://127.0.0.1:4173`. The baseline Red and Blue modes are deterministic and work without a model. They are rule based demos, not AI models.
+Open **http://127.0.0.1:4173**. Choose a scenario and press **Run exercise**. The default Baseline agents are deterministic and work without a model.
 
-### Optional local AI
+### Use a local model
 
-Run Ollama with a model installed, then select **Ollama AI** for Red or Blue and enter the installed model name. The app calls only the local Ollama `127.0.0.1:11434/api/chat` endpoint. Requests constrain outputs to allowed abstract action IDs or Blue-visible event IDs; application code validates the result again. The request asks thinking-capable models for non-thinking output; each model call still has a 45-second timeout. A malformed decision gets one retry, then the run stops with an error. The app never presents a baseline decision as an AI result. Each turn records the agent mode, and AI turns record the model, attempt count, and duration. Runs also record `agentModels.red` and `agentModels.blue` separately because a retest can replay an earlier Red model while using a different Blue model. The request format follows the [Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md).
+Start [Ollama](https://ollama.com/) with a model installed, select **Ollama AI** for Red, Blue, or both, and enter that model's name. VioletLoop calls only `127.0.0.1:11434/api/chat`. Model choices are constrained to supplied action IDs or Blue-visible event IDs and checked again by the app. Invalid output is retried once; the run stops if it remains invalid. Baseline decisions are never presented as AI decisions.
 
-## Exercise
+## Exercise loop
 
-1. Select an Identity, Endpoint, Cloud, SaaS, or Telemetry gap scenario and a seed.
-2. Red chooses one abstract action per turn.
-3. The arena creates one Red event and one normal event from synthetic fixtures. The Telemetry gap scenario withholds one turn's events to represent an unavailable source.
-4. Blue sees the available events, without ground truth, and selects investigation targets. New fixtures use opaque seeded IDs and vary event and time ordering so those fields do not reveal the answer.
-5. The judge saves the turn result. The graph connects the Red decision, Blue decision, and review.
-6. **Retest** reuses the exact Red plan, events, truth, and observation state while giving Blue cues from previous misses. Findings show a turn-by-turn before/after comparison.
+1. **Set the scene.** Choose Identity, Endpoint, Cloud, SaaS, or Telemetry gap and a seed.
+2. **Red acts.** Four turns select from fixed, abstract scenario actions. The arena emits a Red event and a normal event from fictional fixtures; the Telemetry gap scenario deliberately withholds one turn's events.
+3. **Blue investigates.** Blue receives only visible events and flags event IDs. The judge compares those IDs with hidden truth.
+4. **Review and retest.** Inspect each turn in the event stream or graph, open findings, and retest with the same Red plan, events, truth, and observation state. Blue receives review cues from earlier misses.
 
-The score is an exercise aid. Red impact reflects missed observable activity relative to the scenario threshold. The Blue score combines recall on testable turns (60%) and precision (40%) and subtracts five points per false positive. A missing-data turn is excluded from the detection denominator and makes the outcome **Incomplete**. None of these numbers claim real-world detection coverage.
+| Result | Meaning |
+| --- | --- |
+| **Detected** | Blue flagged the observable Red event. |
+| **Missed** | The Red event was observable but not flagged. |
+| **False positive** | Blue flagged the normal event. |
+| **No data** | The source emitted no events; this turn is excluded from the testable denominator and the outcome is **Incomplete**. |
 
-Runs are stored as JSON under `data/runs/` on the local machine and can be exported from the interface. This directory is excluded from Git.
+The Blue score combines recall on testable turns (60%) and precision (40%), then subtracts five points per false positive. Red impact reflects missed observable activity relative to a scenario threshold. These are **exercise scores**, not production detection coverage.
 
-## Development
+Runs are saved as JSON in the local `data/runs/` directory and can be exported from the interface. The directory is ignored by Git.
+
+## Validation
 
 ```bash
 npm test
-```
-
-To compare a local Blue model with the baseline on identical synthetic inputs across five scenarios and two fixed seeds:
-
-```bash
 npm run evaluate -- <installed-ollama-model>
 ```
 
-The evaluation prints JSON with per-case detection, false positives, retries, and model time. It does not save runs or measure production detection coverage.
+The evaluation holds Red actions, events, observation state, and hidden truth fixed while comparing a local Blue model with the Baseline agent across five scenarios and two seeds. It prints per-case results as JSON and does not save runs. See the [local validation record](docs/VALIDATION.md) and its [raw evaluation data](docs/evaluation-2026-12-11.json) for an actual model run, results, and limits.
 
-[Local validation results](docs/VALIDATION.md) record a real Ollama run, fixed-input retests, and a ten-case synthetic Blue comparison.
+## Project map
 
-The project uses no external packages. `src/scenarios.js` defines synthetic fixtures, `src/agents.js` contains baseline and Ollama agents, `src/arena.js` manages the simulation and judging, `src/server.js` serves the local API, and `public/` contains the interface.
+```text
+src/scenarios.js      Fictional exercise fixtures
+src/agents.js         Baseline and local Ollama agents
+src/arena.js          Turn loop, hidden truth, scoring, retest
+src/server.js         Local HTTP API and static app
+public/               English-only dark workbench
+scripts/evaluate.mjs  Fixed-input Blue comparison
+```
 
-## Research and limits
-
-[Research notes](docs/RESEARCH.md) records the supplied skill references, additional sources, measurement rules, and remaining gates. This version has no real alert feed or response workflow, so it does not report detection latency or response effectiveness.
+The [research notes](docs/RESEARCH.md) explain the evidence and measurement choices behind the exercise. No real alert feed or analyst response workflow is connected, so VioletLoop does not report detection latency or response effectiveness.
